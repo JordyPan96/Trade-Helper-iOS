@@ -19,7 +19,7 @@ definitions:
         pod install
     - &sign
       name: Use provisioned signing profiles
-      script: xcode-project use-profiles
+      script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj
 workflows:
   ios-native-check:
     name: Trade Helper unsigned iOS build
@@ -99,7 +99,7 @@ workflows:
       - *install
       - *prepare
       - name: Use distribution signing profiles
-        script: xcode-project use-profiles --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
+        script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
       - name: Build signed TestFlight release
         script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
       - name: Check the TestFlight package
