@@ -29,6 +29,28 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     for (const migration of ['202612030001_journal.sql','202612030002_account_deletion.sql','202612030003_journal_receipts.sql','202612030004_deletion_recovery.sql','202612030005_journal_revision.sql','202612030006_journal_sync_state.sql']) {
       await db.exec(await readFile(new URL('../supabase/migrations/' + migration, import.meta.url), 'utf8'))
     }
+    await db.exec(`
+      grant execute on all functions in schema public to anon, authenticated;
+      grant all on all tables in schema public to anon, authenticated;
+      grant all on all sequences in schema public to anon, authenticated;
+    `)
+    await db.exec(await readFile(new URL('../supabase/migrations/202612030007_restore_journal_grants.sql', import.meta.url), 'utf8'))
+    const exposed = await db.query(`
+      select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and has_function_privilege('anon', p.oid, 'EXECUTE')
+    `)
+    assert.deepEqual(exposed.rows, [])
+    const clientRpcs = await db.query<{ proname: string }>(`
+      select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      order by p.proname
+    `)
+    assert.deepEqual(clientRpcs.rows.map(row => row.proname), ['initialize_journal', 'journal_command', 'journal_fx', 'journal_is_deleting', 'journal_sync_state'])
+    const clientWrites = await db.query(`
+      select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind='r' and has_table_privilege('authenticated', c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE')
+    `)
+    assert.deepEqual(clientWrites.rows, [])
     const owner = randomUUID()
     const other = randomUUID()
     const sid = randomUUID()
