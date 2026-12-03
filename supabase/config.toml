@@ -1,0 +1,7 @@
+project_id = "trade-helper"
+
+[functions.refresh-fx]
+verify_jwt = false
+
+[functions.apple-account]
+verify_jwt = true

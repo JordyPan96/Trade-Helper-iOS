@@ -1,0 +1,70 @@
+const { env } = process
+const bundleId = env.TRADE_HELPER_BUNDLE_ID
+const supabaseUrl = URL.parse(env.EXPO_PUBLIC_SUPABASE_URL ?? '')
+const publicKey = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ''
+
+function isLegacyAnonKey(key) {
+  const parts = key.split('.')
+  if (parts.length !== 3 || parts.some(part => !/^[\w-]+$/.test(part))) return false
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')).role === 'anon'
+  } catch {
+    return false
+  }
+}
+
+function isHttpsUrl(url) {
+  return url?.protocol === 'https:' && !url.username && !url.password
+}
+
+if (!bundleId || !/^[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(bundleId)) {
+  throw new Error('Set TRADE_HELPER_BUNDLE_ID to the registered Apple bundle ID.')
+}
+if (!isHttpsUrl(supabaseUrl) || supabaseUrl.pathname !== '/' || supabaseUrl.search || supabaseUrl.hash) {
+  throw new Error('Set EXPO_PUBLIC_SUPABASE_URL to the HTTPS project URL.')
+}
+const legacyAnonKey = isLegacyAnonKey(publicKey)
+if (!/^sb_publishable_[\w-]+$/.test(publicKey) && !legacyAnonKey) {
+  throw new Error('Use a Supabase publishable or legacy anon key in EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY.')
+}
+console.log('iOS bundle ID and public backend configuration are valid.')
+
+if (process.argv.includes('--testflight')) {
+  if (!/^[1-9]\d*$/.test(env.APP_STORE_APPLE_ID ?? '')) {
+    throw new Error('Set APP_STORE_APPLE_ID to the numeric app ID from App Store Connect.')
+  }
+  if (!/^[^\s@/?&#]+@[^\s@/?&#]+\.[^\s@/?&#]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '')) {
+    throw new Error('Set EXPO_PUBLIC_SUPPORT_EMAIL to the public support email address.')
+  }
+  if (!isHttpsUrl(URL.parse(env.EXPO_PUBLIC_PRIVACY_URL ?? ''))) {
+    throw new Error('Set EXPO_PUBLIC_PRIVACY_URL to the public HTTPS privacy policy URL.')
+  }
+
+  async function supabaseGet(path) {
+    const headers = { apikey: publicKey }
+    if (legacyAnonKey) headers.Authorization = 'Bearer ' + publicKey
+    try {
+      const response = await fetch(new URL(path, supabaseUrl), {
+        headers, redirect: 'error', signal: AbortSignal.timeout(8000),
+      })
+      return { status: response.status, ok: response.ok, body: await response.json().catch(() => null) }
+    } catch {
+      throw new Error('The configured Supabase project could not be reached. Check the URL and retry the build.')
+    }
+  }
+
+  const [auth, journal] = await Promise.all([
+    supabaseGet('/auth/v1/settings'),
+    supabaseGet('/rest/v1/rpc/journal_sync_state'),
+  ])
+  const problems = []
+  if (!auth.ok) problems.push('The public key could not read Supabase Auth settings (HTTP ' + auth.status + ').')
+  else if (auth.body?.external?.apple !== true) problems.push('Enable Sign in with Apple in the linked Supabase project.')
+  if (journal.status === 404) problems.push('Apply the journal database migrations to the linked Supabase project.')
+  else if (journal.ok) problems.push('Anonymous callers can access journal sync. Review the deployed permissions.')
+  else if ((journal.status !== 401 && journal.status !== 403) || journal.body?.code !== '42501') {
+    problems.push('Could not verify journal sync permissions (HTTP ' + journal.status + ').')
+  }
+  if (problems.length) throw new Error(problems.join('\n'))
+  console.log('TestFlight backend preflight passed. Apple is enabled and anonymous journal sync is denied.')
+}

@@ -1,0 +1,93 @@
+definitions:
+  scripts:
+    - &checkEnvironment
+      name: Check iOS configuration
+      script: node scripts/check-ios-environment.mjs
+    - &install
+      name: Install and validate
+      script: |
+        set -e
+        npm ci
+        npm run check
+        npx expo install --check
+    - &prepare
+      name: Generate iOS project
+      script: |
+        set -euo pipefail
+        npx expo prebuild --platform ios --clean --no-install
+        cd ios
+        pod install
+    - &sign
+      name: Use provisioned signing profiles
+      script: xcode-project use-profiles
+workflows:
+  ios-development:
+    name: Trade Helper iPhone development build
+    instance_type: mac_mini_m2
+    environment:
+      node: "22"
+      xcode: latest
+      cocoapods: default
+      groups:
+        - trade_helper_development
+      ios_signing:
+        certificates:
+          - trade_helper_development_certificate
+        provisioning_profiles:
+          - trade_helper_development_profile
+    scripts:
+      - *checkEnvironment
+      - *install
+      - *prepare
+      - *sign
+      - name: Build for registered iPhones
+        script: |
+          xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Debug
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+  ios-testflight:
+    name: Trade Helper TestFlight
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: trade_helper_apple
+    environment:
+      node: "22"
+      xcode: latest
+      cocoapods: default
+      groups:
+        - trade_helper_testflight
+      ios_signing:
+        certificates:
+          - trade_helper_distribution_certificate
+        provisioning_profiles:
+          - trade_helper_testflight_profile
+    scripts:
+      - name: Check TestFlight configuration and backend
+        script: node scripts/check-ios-environment.mjs --testflight
+      - name: Select the TestFlight build number
+        script: |
+          set -euo pipefail
+          latest="$(app-store-connect get-latest-build-number --platform IOS --all-versions "$APP_STORE_APPLE_ID")"
+          latest="${latest:-0}"
+          if ! [[ "$latest" =~ ^[0-9]+$ ]]; then
+            echo "App Store Connect did not return an integer build number." >&2
+            exit 1
+          fi
+          printf 'TRADE_HELPER_BUILD_NUMBER=%s\n' "$((10#$latest + 1))" >> "$CM_ENV"
+      - *install
+      - *prepare
+      - name: Use distribution signing profiles
+        script: xcode-project use-profiles --custom-export-options='{"manageAppVersionAndBuildNumber":false}'
+      - name: Build signed TestFlight release
+        script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
+      - name: Check the TestFlight package
+        script: python3 scripts/verify-ios-ipa.py
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

@@ -1,0 +1,52 @@
+# Trade Helper 最新效果图
+
+## Overview
+
+- [账户余额、币种和默认风险](01-overview-and-settings-v3.png)
+- [表现筛选](01-overview-performance-filters.png)
+
+## Strategies
+
+- [列表、新增、编辑和图标](02-strategies-and-icons-v3.png)
+- [交易条件设置](02-strategy-condition-settings.png)
+- [风险覆盖关闭](02-strategy-risk-override-off.png)
+- [风险覆盖开启](02-strategy-risk-override.png)
+- [点击编辑、左滑删除](02-strategy-tap-edit-swipe-delete.png)
+
+## Trades · New Trade Idea 与 Drafts
+
+- [新建入口、品种和策略选择](03-new-trade-idea-start.png)
+- [单选和多选条件](03-trade-condition-pickers.png)
+- [保存草稿和加入 Workflow](03-new-trade-idea-save-flow-v3.png)
+- [填入 Take Profit，显示 Risk / Reward](03-new-trade-idea-take-profit-example-v2.png)
+- [默认风险的百分比与固定金额](03-new-trade-idea-default-risk.png)
+- [Active 与 Draft 容量上限](03-new-trade-idea-capacity-limits.png)
+- [月度亏损、风险调整和两个上限同时触发](03-monthly-loss-limit-and-risk-adjustment.png)
+- [草稿列表、编辑和风险摘要](04-drafts-risk-summary.png)
+
+## Trades · Active 与 History
+
+- [四阶段列表与计数](05-active-stage-lists.png)
+- [四阶段左滑删除](05-active-stage-lists-swipe-delete.png)
+- [Idea 必填条件与推进](05-active-idea-detail-v2.png)
+- [后续阶段详情](05-active-later-stage-details-v8.png)
+- [月度亏损上限下的后续阶段](05-active-monthly-loss-limit.png)
+- [平仓和盈亏结果](05-close-trade-history-outcomes.png)
+- [交易详情、截图与排序](05-history-trade-record-and-screenshot-v2.png)
+- [历史日期范围和多选筛选](05-trade-history-filters-v4.png)
+
+## Markets
+
+- [品种库和关联策略](06-markets-and-assigned-strategies.png)
+- [品种搜索、新增和移除](06-markets-management.png)
+- [关联策略和新建交易](06-markets-strategy-and-trade-flow.png)
+
+## Settings
+
+- [账户、手数与风险规则、订阅](07-settings-and-position-sizing-concept.png)
+- [删除确认、导出、客服与隐私入口](07-settings-account-export-and-support.png)
+- [登出确认和隐私详情](07-settings-logout-and-privacy-details.png)
+
+## 容量
+
+- [Active、Drafts、Strategies、Markets 满额列表](08-capacity-limits.png)
