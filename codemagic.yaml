@@ -68,7 +68,7 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
   ios-testflight:
-    name: Trade Helper TestFlight
+    name: Trade Helper TestFlight Internal Testing
     instance_type: mac_mini_m2
     integrations:
       app_store_connect: trade_helper_apple
@@ -99,7 +99,7 @@ workflows:
       - *install
       - *prepare
       - name: Use distribution signing profiles
-        script: xcode-project use-profiles --custom-export-options='{"manageAppVersionAndBuildNumber":false}'
+        script: xcode-project use-profiles --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
       - name: Build signed TestFlight release
         script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
       - name: Check the TestFlight package
@@ -110,5 +110,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         submit_to_app_store: false
