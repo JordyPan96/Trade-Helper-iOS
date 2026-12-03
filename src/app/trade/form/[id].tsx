@@ -47,11 +47,12 @@ export default function TradeForm() {
   return <Screen title={existing ? 'Edit Trade Draft' : 'New Trade Idea'} back={() => router.back()}>
     <Pick title="Instrument" placeholder="Select instrument" value={form.marketId} search
       choices={journal.markets.map(item => ({ value: item.id, label: item.symbol, detail: item.name }))}
-      onChange={marketId => patch({ marketId, strategyId: '', answers: {} })} />
+      onChange={marketId => { if (marketId !== form.marketId) patch({ marketId, strategyId: '', answers: {} }) }} />
     {!journal.markets.length && <Button title="Manage Markets" tone="quiet" onPress={() => router.push('/market/new')} />}
     <Segmented value={form.side} items={[{ value: 'buy', label: 'Buy' }, { value: 'sell', label: 'Sell' }]} onChange={side => patch({ side })} />
     <Pick title="Strategy" placeholder="Select strategy" value={form.strategyId}
-      choices={available.map(item => ({ value: item.id, label: item.name }))} onChange={strategyId => patch({ strategyId, answers: {} })} />
+      choices={available.map(item => ({ value: item.id, label: item.name }))}
+      onChange={strategyId => { if (strategyId !== form.strategyId) patch({ strategyId, answers: {} }) }} />
     {market && !available.length && <Button title="Assign Strategies" tone="quiet" onPress={() => router.push({ pathname: '/market/[id]', params: { id: market.id } })} />}
     <View style={{ flexDirection: 'row', gap: 7 }}>
       {([{ title: 'Entry', key: 'entry' }, { title: 'Stop Loss', key: 'stop' }, { title: 'Take Profit', key: 'target' }] as const).map(field =>
