@@ -21,12 +21,33 @@ definitions:
       name: Use provisioned signing profiles
       script: xcode-project use-profiles
 workflows:
+  ios-native-check:
+    name: Trade Helper unsigned iOS build
+    instance_type: mac_mini_m2
+    environment:
+      node: "22"
+      xcode: "27.2"
+      cocoapods: default
+    scripts:
+      - *install
+      - *prepare
+      - name: Compile iOS without signing
+        script: |
+          set -euo pipefail
+          build_dir="$CM_BUILD_DIR/build"
+          mkdir -p "$build_dir"
+          xcodebuild -workspace ios/TradeHelper.xcworkspace -scheme TradeHelper \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$build_dir/ios-native-check" CODE_SIGNING_ALLOWED=NO build \
+            | tee "$build_dir/ios-native-check.log"
+    artifacts:
+      - build/ios-native-check.log
   ios-development:
     name: Trade Helper iPhone development build
     instance_type: mac_mini_m2
     environment:
       node: "22"
-      xcode: latest
+      xcode: "27.2"
       cocoapods: default
       groups:
         - trade_helper_development
@@ -53,7 +74,7 @@ workflows:
       app_store_connect: trade_helper_apple
     environment:
       node: "22"
-      xcode: latest
+      xcode: "27.2"
       cocoapods: default
       groups:
         - trade_helper_testflight
