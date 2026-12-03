@@ -14,9 +14,9 @@ const fixture = {
 }
 
 function run({
-  overrides = {}, testflight = true, apple = true, journalStatus = 401, journalCode = '42501',
+  overrides = {}, testflight = true, internal = false, apple = true, journalStatus = 401, journalCode = '42501',
 }: {
-  overrides?: Record<string, string>; testflight?: boolean; apple?: boolean; journalStatus?: number; journalCode?: string;
+  overrides?: Record<string, string>; testflight?: boolean; internal?: boolean; apple?: boolean; journalStatus?: number; journalCode?: string;
 } = {}) {
   const body = `
     globalThis.fetch = async (url, options) => {
@@ -32,7 +32,7 @@ function run({
     }
   `
   return spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(body), script,
-    ...(testflight ? ['--testflight'] : [])],
+    ...(testflight ? [internal ? '--testflight-internal' : '--testflight'] : [])],
   { encoding: 'utf8', env: { ...process.env, ...fixture, ...overrides } })
 }
 
@@ -63,6 +63,21 @@ test('TestFlight reports invalid release metadata before contacting its backend'
     assert.equal(result.status, 1)
     assert.ok(result.stderr.includes('Set ' + name), result.stderr)
   }
+})
+
+test('internal TestFlight can verify Apple and sync before public contact details are available', () => {
+  const overrides = { EXPO_PUBLIC_SUPPORT_EMAIL: '', EXPO_PUBLIC_PRIVACY_URL: '' }
+  const result = run({ internal: true, overrides })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /TestFlight backend preflight passed/)
+
+  const unauthorized = run({ internal: true, overrides, apple: false })
+  assert.equal(unauthorized.status, 1)
+  assert.match(unauthorized.stderr, /Enable Sign in with Apple/)
+
+  const invalid = run({ internal: true, overrides: { ...overrides, EXPO_PUBLIC_PRIVACY_URL: 'http://example.test/privacy' } })
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /Set EXPO_PUBLIC_PRIVACY_URL/)
 })
 
 test('development checks accept a project being configured and reject a service key', () => {

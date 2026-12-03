@@ -85,7 +85,7 @@ workflows:
           - trade_helper_testflight_profile
     scripts:
       - name: Check TestFlight configuration and backend
-        script: node scripts/check-ios-environment.mjs --testflight
+        script: node scripts/check-ios-environment.mjs --testflight-internal
       - name: Select the TestFlight build number
         script: |
           set -euo pipefail

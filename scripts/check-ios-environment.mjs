@@ -29,14 +29,17 @@ if (!/^sb_publishable_[\w-]+$/.test(publicKey) && !legacyAnonKey) {
 }
 console.log('iOS bundle ID and public backend configuration are valid.')
 
-if (process.argv.includes('--testflight')) {
+const internalTestFlight = process.argv.includes('--testflight-internal')
+if (internalTestFlight || process.argv.includes('--testflight')) {
   if (!/^[1-9]\d*$/.test(env.APP_STORE_APPLE_ID ?? '')) {
     throw new Error('Set APP_STORE_APPLE_ID to the numeric app ID from App Store Connect.')
   }
-  if (!/^[^\s@/?&#]+@[^\s@/?&#]+\.[^\s@/?&#]+$/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '')) {
+  const supportEmail = env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''
+  const privacyUrl = env.EXPO_PUBLIC_PRIVACY_URL ?? ''
+  if ((!internalTestFlight || supportEmail) && !/^[^\s@/?&#]+@[^\s@/?&#]+\.[^\s@/?&#]+$/.test(supportEmail)) {
     throw new Error('Set EXPO_PUBLIC_SUPPORT_EMAIL to the public support email address.')
   }
-  if (!isHttpsUrl(URL.parse(env.EXPO_PUBLIC_PRIVACY_URL ?? ''))) {
+  if ((!internalTestFlight || privacyUrl) && !isHttpsUrl(URL.parse(privacyUrl))) {
     throw new Error('Set EXPO_PUBLIC_PRIVACY_URL to the public HTTPS privacy policy URL.')
   }
 
