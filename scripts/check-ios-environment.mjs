@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 const { env } = process
 const bundleId = env.TRADE_HELPER_BUNDLE_ID
 const supabaseUrl = URL.parse(env.EXPO_PUBLIC_SUPABASE_URL ?? '')
@@ -43,22 +45,34 @@ if (internalTestFlight || process.argv.includes('--testflight')) {
     throw new Error('Set EXPO_PUBLIC_PRIVACY_URL to the public HTTPS privacy policy URL.')
   }
 
-  async function supabaseGet(path) {
+  async function supabaseGet(path, label) {
     const headers = { apikey: publicKey }
     if (legacyAnonKey) headers.Authorization = 'Bearer ' + publicKey
-    try {
-      const response = await fetch(new URL(path, supabaseUrl), {
-        headers, redirect: 'error', signal: AbortSignal.timeout(8000),
-      })
-      return { status: response.status, ok: response.ok, body: await response.json().catch(() => null) }
-    } catch {
-      throw new Error('The configured Supabase project could not be reached. Check the URL and retry the build.')
+    const url = new URL(path, supabaseUrl)
+    const maxAttempts = 3
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      let failure
+      try {
+        const response = await fetch(url, {
+          headers, redirect: 'error', signal: AbortSignal.timeout(15000),
+        })
+        const body = await response.json().catch(() => null)
+        const temporary = response.status === 408 || response.status === 429 || response.status >= 500
+        if (!temporary || attempt === maxAttempts) return { status: response.status, ok: response.ok, body }
+        failure = `HTTP ${response.status}`
+      } catch (error) {
+        const code = error?.cause?.code ?? error?.name
+        failure = /^[a-z0-9_]{1,32}$/i.test(code ?? '') ? code : 'network error'
+        if (attempt === maxAttempts) throw new Error(`Supabase ${label} could not be reached after ${maxAttempts} attempts (${failure}).`)
+      }
+      console.warn(`Supabase ${label} attempt ${attempt} failed (${failure}). Retrying.`)
+      await delay(500 * attempt)
     }
   }
 
   const [auth, journal] = await Promise.all([
-    supabaseGet('/auth/v1/settings'),
-    supabaseGet('/rest/v1/rpc/journal_sync_state'),
+    supabaseGet('/auth/v1/settings', 'Auth settings'),
+    supabaseGet('/rest/v1/rpc/journal_sync_state', 'journal sync'),
   ])
   const problems = []
   if (!auth.ok) problems.push('The public key could not read Supabase Auth settings (HTTP ' + auth.status + ').')
