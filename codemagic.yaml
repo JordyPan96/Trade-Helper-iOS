@@ -98,6 +98,35 @@ workflows:
           printf 'TRADE_HELPER_BUILD_NUMBER=%s\n' "$((10#$latest + 1))" >> "$CM_ENV"
       - *install
       - *prepare
+      - name: Smoke-test the iOS release launch
+        script: |
+          set -euo pipefail
+          build_dir="$CM_BUILD_DIR/build/ios-launch"
+          mkdir -p "$build_dir"
+          xcodebuild -workspace ios/TradeHelper.xcworkspace -scheme TradeHelper \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$build_dir" CODE_SIGNING_ALLOWED=NO build -quiet \
+            2>&1 | tee "$build_dir/xcodebuild.log"
+
+          app="$build_dir/Build/Products/Release-iphonesimulator/TradeHelper.app"
+          test -s "$app/main.jsbundle"
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          device="$(xcrun simctl create 'Trade Helper Launch' 'iPhone 17' "com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}")"
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          python3 -c 'import subprocess, sys; subprocess.run(["xcrun", "simctl", "bootstatus", sys.argv[1], "-b"], check=True, timeout=180)' "$device"
+          xcrun simctl install "$device" "$app"
+
+          for attempt in 1 2; do
+            launch="$(xcrun simctl launch --terminate-running-process "$device" "$TRADE_HELPER_BUNDLE_ID")"
+            pid="${launch##*: }"
+            sleep 8
+            if ! [[ "$pid" =~ ^[0-9]+$ ]] || ! kill -0 "$pid" 2>/dev/null; then
+              echo "Trade Helper did not stay running after launch $attempt." >&2
+              exit 1
+            fi
+            echo "iOS Release cold launch $attempt passed."
+          done
+          xcrun simctl io "$device" screenshot "$build_dir/launch.png"
       - name: Use distribution signing profiles
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
       - name: Build signed TestFlight release
@@ -106,6 +135,8 @@ workflows:
         script: python3 scripts/verify-ios-ipa.py
     artifacts:
       - build/ios/ipa/*.ipa
+      - build/ios-launch/launch.png
+      - build/ios-launch/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:

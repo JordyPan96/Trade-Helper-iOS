@@ -13,12 +13,12 @@ const dayFormatters = new Map<string, Intl.DateTimeFormat>()
 export function localDay(instant: Date | string, timeZone: string) {
   let format = dayFormatters.get(timeZone)
   if (!format) {
-    format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    format = new Intl.DateTimeFormat('en-US', { timeZone, calendar: 'gregory', year: 'numeric', month: '2-digit', day: '2-digit' })
     dayFormatters.set(timeZone, format)
   }
-  const fields = format.formatToParts(new Date(instant))
-  const value = (key: string) => fields.find(part => part.type === key)?.value
-  return [value('year'), value('month'), value('day')].join('-')
+  // The explicit en-US locale puts the numeric fields in month/day/year order.
+  const [month, day, year] = format.format(new Date(instant)).split(/\D+/)
+  return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
 }
 
 export function dateFilter(trades: Trade[], zone: string, from = '', to = '') {
