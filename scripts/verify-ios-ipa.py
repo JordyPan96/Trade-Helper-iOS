@@ -2,6 +2,7 @@ import os
 import plistlib
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
@@ -35,7 +36,25 @@ def verify_signed_entitlements(archive, executable_path, bundle_id):
         raise ValueError("The signed application identifier does not match the iOS bundle ID.")
 
 
-def verify_package(path, bundle_id, build_number):
+def verify_privacy_manifest(archive, app_path):
+    manifest = plistlib.loads(archive.read(app_path + "/PrivacyInfo.xcprivacy"))
+    expected = {
+        "Name", "EmailAddress", "PhoneNumber", "UserID", "OtherFinancialInfo",
+        "PhotosorVideos", "OtherUserContent", "CustomerSupport", "CoarseLocation", "OtherDiagnosticData",
+    }
+    declared = {
+        entry["NSPrivacyCollectedDataType"].removeprefix("NSPrivacyCollectedDataType")
+        for entry in manifest.get("NSPrivacyCollectedDataTypes", [])
+        if entry.get("NSPrivacyCollectedDataTypeLinked") is True
+        and entry.get("NSPrivacyCollectedDataTypeTracking") is False
+        and "NSPrivacyCollectedDataTypePurposeAppFunctionality" in entry.get("NSPrivacyCollectedDataTypePurposes", [])
+    }
+    if manifest.get("NSPrivacyTracking") is not False or declared != expected:
+        raise ValueError("The main privacy manifest differs from the published App Privacy declarations.")
+    print("Main iOS privacy manifest contains the published first-party data disclosures.")
+
+
+def verify_package(path, bundle_id, build_number, app_store=False):
     with ZipFile(path) as archive:
         candidates = [
             name for name in archive.namelist()
@@ -57,6 +76,8 @@ def verify_package(path, bundle_id, build_number):
         if not isinstance(executable, str) or executable in ("", ".", "..") or "/" in executable or "\\" in executable:
             raise ValueError("IPA must name a valid main executable.")
         verify_signed_entitlements(archive, app_path + "/" + executable, bundle_id)
+        if app_store:
+            verify_privacy_manifest(archive, app_path)
 
     print(f"{path.name}: Bundle ID, build number {build_number} and signed Apple login entitlement verified.")
 
@@ -66,9 +87,9 @@ if __name__ == "__main__":
     build_number = os.environ["TRADE_HELPER_BUILD_NUMBER"]
     packages = list(Path("build/ios/ipa").glob("*.ipa"))
     if not packages:
-        raise SystemExit("No IPA was exported for TestFlight.")
+        raise SystemExit("No signed iOS IPA was exported.")
     for package in packages:
         try:
-            verify_package(package, bundle_id, build_number)
-        except (BadZipFile, OSError, ValueError, plistlib.InvalidFileException) as error:
+            verify_package(package, bundle_id, build_number, app_store="--app-store" in sys.argv)
+        except (BadZipFile, KeyError, OSError, ValueError, plistlib.InvalidFileException) as error:
             raise SystemExit(f"{package.name}: {error}") from error

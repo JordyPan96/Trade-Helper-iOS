@@ -1,10 +1,11 @@
 import { Redirect } from 'expo-router'
 import * as Apple from 'expo-apple-authentication'
 import * as Crypto from 'expo-crypto'
-import { Image, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useState } from 'react'
+import { Image, Keyboard, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { previewAvailable, useJournal } from '@/data/useJournal'
-import { Button, Card, Copy, Screen, ScreenHeading, confirm, styles } from '@/ui/primitives'
+import { Button, Card, Copy, Field, Screen, ScreenHeading, confirm, styles } from '@/ui/primitives'
 import { colors } from '@/ui/theme'
 
 const welcomeArt = require('../../assets/welcome-trade-journal.png')
@@ -14,6 +15,9 @@ const privacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim()
 
 export default function SignIn() {
   const state = useJournal()
+  const [emailForm, setEmailForm] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const { width, height } = useWindowDimensions()
   const artHeight = Math.min((Math.min(width, pageWidth) - sidePadding * 2) / 1.15, height * 0.48)
   if (state.journal) return <Redirect href="/" />
@@ -23,6 +27,27 @@ export default function SignIn() {
     <Button title="Log Out" tone="quiet" disabled={state.busy}
       onPress={() => confirm('Log Out?', 'Are you sure you want to log out?', 'Log Out', () => void state.logout())} />
   </Screen>
+  if (emailForm && !state.session) {
+    const valid = /^\S+@\S+\.\S+$/.test(email.trim()) && !!password
+    const submit = async () => {
+      if (!valid || state.busy) return
+      Keyboard.dismiss()
+      if (await state.signInWithEmail(email, password)) setPassword('')
+    }
+    return <Screen title="Sign in with email" back={() => {
+      if (state.busy) return
+      Keyboard.dismiss()
+      state.clearError()
+      setPassword('')
+      setEmailForm(false)
+    }}>
+      <Field title="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
+        autoComplete="email" keyboardType="email-address" editable={!state.busy} />
+      <Field title="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password"
+        returnKeyType="go" onSubmitEditing={() => void submit()} editable={!state.busy} />
+      <Button title="Sign In" onPress={() => void submit()} disabled={!valid} loading={state.busy} />
+    </Screen>
+  }
   const apple = async () => {
     try {
       const nonce = Crypto.randomUUID()
@@ -59,6 +84,10 @@ export default function SignIn() {
             style={welcomeStyles.appleButton} /> :
           <Copy>Sign in with Apple is available in a configured iPhone build.</Copy>}
         {state.session && <Button title="Retry Loading Journal" tone="secondary" onPress={() => void state.reload()} loading={state.loading} />}
+        {state.setup && !state.session && <Button title="Sign in with email" tone="quiet" disabled={state.busy || state.loading} onPress={() => {
+          state.clearError()
+          setEmailForm(true)
+        }} />}
         {previewAvailable && <Button title="Open Local Preview" onPress={state.startPreview} />}
         {privacyUrl && <Button title="Privacy Policy" tone="quiet" small onPress={() => void Linking.openURL(privacyUrl)} />}
       </View>

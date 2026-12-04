@@ -99,6 +99,7 @@ type JournalContext = {
   deletionPending: boolean; deletionComplete: boolean | null;
   setup: boolean; commit: (command: Command) => Promise<boolean>; reload: () => Promise<boolean>;
   signIn: (credential: AppleAuthentication.AppleAuthenticationCredential, nonce: string) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<boolean>;
   startPreview: () => void; logout: () => Promise<boolean>; removeAccount: () => Promise<boolean>;
   referenceRates: ReturnType<typeof createReferenceRates>; rateVersion: number;
   changeScreenshot: (trade: Trade, uri: string | null, mime?: string | null) => Promise<boolean>;
@@ -310,6 +311,12 @@ export function JournalProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const signInWithEmail = (email: string, password: string) => run(async () => {
+    if (!database) throw new Error('Email sign-in is not configured for this build.')
+    const result = await database.auth.signInWithPassword({ email: email.trim(), password })
+    if (result.error) throw result.error
+  })
+
   const startPreview = () => {
     if (!previewAvailable) return
     let saved: Journal | null = null
@@ -425,6 +432,6 @@ export function JournalProvider({ children }: { children: ReactNode }) {
   }
 
   return <Context.Provider value={{ journal, session, preview, loading: loading || !initialized, busy, error, syncNotice, setup: !!database,
-    deletionPending, deletionComplete, commit, reload, signIn, startPreview, logout, removeAccount, referenceRates, rateVersion, changeScreenshot, screenshotUri,
+    deletionPending, deletionComplete, commit, reload, signIn, signInWithEmail, startPreview, logout, removeAccount, referenceRates, rateVersion, changeScreenshot, screenshotUri,
     clearError: () => setError('') }}>{children}</Context.Provider>
 }

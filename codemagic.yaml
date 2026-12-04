@@ -67,7 +67,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-  ios-testflight:
+  ios-testflight: &iosDistribution
     name: Trade Helper TestFlight Internal Testing
     instance_type: mac_mini_m2
     integrations:
@@ -86,7 +86,8 @@ workflows:
     scripts:
       - name: Check TestFlight configuration and backend
         script: node scripts/check-ios-environment.mjs --testflight-internal
-      - name: Select the TestFlight build number
+      - &selectBuildNumber
+        name: Select the App Store Connect build number
         script: |
           set -euo pipefail
           latest="$(app-store-connect get-latest-build-number --platform IOS --all-versions "$APP_STORE_APPLE_ID")"
@@ -98,7 +99,8 @@ workflows:
           printf 'TRADE_HELPER_BUILD_NUMBER=%s\n' "$((10#$latest + 1))" >> "$CM_ENV"
       - *install
       - *prepare
-      - name: Smoke-test the iOS release launch
+      - &smokeReleaseLaunch
+        name: Smoke-test the iOS release launch
         script: |
           set -euo pipefail
           build_dir="$CM_BUILD_DIR/build/ios-launch"
@@ -129,9 +131,10 @@ workflows:
           xcrun simctl io "$device" screenshot "$build_dir/launch.png"
       - name: Use distribution signing profiles
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
-      - name: Build signed TestFlight release
+      - &buildDistributionIpa
+        name: Build signed iOS release
         script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
-      - name: Check the TestFlight package
+      - name: Check the signed package
         script: python3 scripts/verify-ios-ipa.py
     artifacts:
       - build/ios/ipa/*.ipa
@@ -143,3 +146,18 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+  ios-app-store:
+    <<: *iosDistribution
+    name: Trade Helper App Store Candidate
+    scripts:
+      - name: Check release configuration and backend
+        script: node scripts/check-ios-environment.mjs --testflight
+      - *selectBuildNumber
+      - *install
+      - *prepare
+      - *smokeReleaseLaunch
+      - name: Use App Store distribution signing profiles
+        script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":false}'
+      - *buildDistributionIpa
+      - name: Check the App Store package
+        script: python3 scripts/verify-ios-ipa.py --app-store
