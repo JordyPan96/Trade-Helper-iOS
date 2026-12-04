@@ -16,15 +16,26 @@ appId: ${MAESTRO_APP_ID}
 - hideKeyboard
 - tapOn:
     id: review-submit
+- tapOn:
+    text: ^Not Now$
+    optional: true
 - extendedWaitUntil:
     visible: Cumulative Net P&L · AUD
     timeout: 30000
 - waitForAnimationToEnd
+- tapOn:
+    text: ^Not Now$
+    optional: true
+- assertNotVisible: Save Password\?
 - takeScreenshot: 01-overview
 - tapOn:
     id: tab-trades
 - assertVisible: Stage
 - waitForAnimationToEnd
+- tapOn:
+    text: ^Not Now$
+    optional: true
+- assertNotVisible: Save Password\?
 - takeScreenshot: 02-trade-workflow
 - tapOn: History
 - tapOn:

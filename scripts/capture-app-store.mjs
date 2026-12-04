@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { createPrivateKey, sign } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const { APP_STORE_APPLE_ID, APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID,
   APP_STORE_CONNECT_PRIVATE_KEY, TRADE_HELPER_BUNDLE_ID } = process.env
@@ -42,11 +45,25 @@ if (verify) {
 
 const driverEnv = Object.fromEntries(['PATH', 'HOME', 'USER', 'JAVA_HOME', 'DEVELOPER_DIR', 'TMPDIR', 'LANG']
   .filter(name => name in process.env).map(name => [name, process.env[name]]))
-const test = spawnSync('maestro', ['--device', device, 'test', 'tests/app-store-screenshots.yaml', '--test-output-dir', out], {
-  env: { ...driverEnv, MAESTRO_APP_ID: TRADE_HELPER_BUNDLE_ID, MAESTRO_EMAIL: demoAccountName, MAESTRO_PASSWORD: demoAccountPassword },
-  encoding: 'utf8', timeout: 180000,
-})
-const redact = text => (text ?? '').replaceAll(demoAccountName, '[review email]').replaceAll(demoAccountPassword, '[review password]')
-process.stdout.write(redact(test.stdout))
-process.stderr.write(redact(test.stderr))
-if (test.error || test.status !== 0) throw new Error('Native App Store screenshot capture failed.')
+const sessionOutput = await mkdtemp(join(tmpdir(), 'trade-helper-maestro-'))
+try {
+  const test = spawnSync('maestro', ['--device', device, 'test', 'tests/app-store-screenshots.yaml', '--test-output-dir', sessionOutput], {
+    env: { ...driverEnv, MAESTRO_APP_ID: TRADE_HELPER_BUNDLE_ID, MAESTRO_EMAIL: demoAccountName, MAESTRO_PASSWORD: demoAccountPassword },
+    encoding: 'utf8', timeout: 360000,
+  })
+  const redact = text => (text ?? '').replaceAll(demoAccountName, '[review email]').replaceAll(demoAccountPassword, '[review password]')
+  process.stdout.write(redact(test.stdout))
+  process.stderr.write(redact(test.stderr))
+  if (test.error || test.status !== 0) throw new Error(`Native App Store screenshot capture failed${test.error?.code ? ` (${test.error.code})` : ''}.`)
+
+  const filenames = ['01-overview.png', '02-trade-workflow.png', '03-trade-record.png', '04-trade-sizing.png', '05-strategies.png']
+  const outputs = await readdir(sessionOutput, { recursive: true, withFileTypes: true })
+  await mkdir(out, { recursive: true })
+  for (const filename of filenames) {
+    const matches = outputs.filter(entry => entry.isFile() && entry.name === filename)
+    if (matches.length !== 1) throw new Error(`Expected one native capture named ${filename}.`)
+    await copyFile(join(matches[0].parentPath, filename), join(out, filename))
+  }
+} finally {
+  await rm(sessionOutput, { recursive: true, force: true })
+}

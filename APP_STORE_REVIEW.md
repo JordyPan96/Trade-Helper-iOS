@@ -16,13 +16,13 @@
 
 ## 提交前阻塞项
 
-已保存 1.0.0 的英文产品说明、关键词、版权、Finance 类别和审核联系资料。Apple 的 DSA 表单已按此次发行计划保存暂不在欧盟发行，商务页显示 `Active`。未来加入欧盟时，需按届时的 trader 身份完成公开联系方式验证。已根据应用功能保存中国大陆的 AIGC 服务声明，安全评估声明及适用性待核实。 [欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
+已保存 1.0.0 的英文产品说明、关键词、版权、Finance 类别、审核联系资料和 ECB 内容权利说明。Apple 的 DSA 表单按此次发行计划保存暂不在欧盟发行，商务页显示 `Active`。未来加入欧盟时，需按届时的 trader 身份完成公开联系方式验证。中国大陆的 AIGC 服务和安全评估声明根据私人日记实际功能填报，Apple 显示两项 `Active`。 [欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
 
 | 优先级 | 发现与验收条件 |
 |---|---|
 | 待验证 · Apple 授权撤销 | 专用于 Trade Helper 的 Sign in with Apple 密钥已获授权注册，四项签名设置已保存到 Supabase。Apple 接受了签名客户端凭据，并按预期拒绝了测试用无效授权码。使用专用测试 Apple 账号验证授权码交换、删除撤销和用户数据清理。托管的非 Apple 账号删除流程和截图清理已实测通过。 [Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
 | 已配置 · 审核员访问 | Apple 登录保留为主入口。新增邮箱登录供已配置账户使用，App Store Connect 的私有审核资料中已填专用演示凭据和操作说明。演示账户含两种市场、两套策略、六笔虚构历史记录和草稿。当前凭据仅供审核和验证。 [2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
-| 待完成 · 正式截图与内容权利 | Apple 的 Add for Review 检查要求中尺寸 Dynamic Island iPhone 截图和 Content Rights Information。更新后的候选版须展示 ECB 带来源链接的手数估算。订阅留到后续版本。 [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
+| 待完成 · 正式截图与新版关联 | Apple 的 Add for Review 检查目前只缺中尺寸 Dynamic Island iPhone 截图。新候选版已开始签名和原生截图验证，验收后关联到正式草稿。订阅留到后续版本。 [新版构建](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b127bd92a25a1c71c7d9870) · [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
 
 ## 汇率使用权
 

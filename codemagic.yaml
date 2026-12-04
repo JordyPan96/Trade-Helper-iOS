@@ -176,17 +176,13 @@ workflows:
       groups:
         - trade_helper_testflight
       ios_signing: *distributionSigning
-      vars:
-        TRADE_HELPER_CAPTURE_STORE_SCREENSHOTS: "1"
     scripts:
       - name: Check release configuration and backend
         script: node scripts/check-ios-environment.mjs --testflight
       - *selectBuildNumber
       - *install
-      - *installUiDriver
       - *verifyReviewAccess
       - *prepare
-      - *smokeReleaseLaunch
       - name: Use App Store distribution signing profiles
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":false}'
       - *buildDistributionIpa
@@ -194,9 +190,6 @@ workflows:
         script: python3 scripts/verify-ios-ipa.py --app-store
     artifacts:
       - build/ios/ipa/*.ipa
-      - build/store-screenshots/*.png
-      - build/ios-launch/ui-test-failure.png
-      - build/ios-launch/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
     publishing: *distributionPublishing
   ios-store-screenshots:
