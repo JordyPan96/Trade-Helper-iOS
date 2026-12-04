@@ -1,6 +1,6 @@
 # Trade Helper 上架前检查
 
-2026-12-04（悉尼）。用户完成 iOS 1.0.0（Build 6）TestFlight 真机内测后反馈暂未发现问题。正式版 1.0.0（Build 8）已上传并关联 App Store Connect 草稿，也已加入原有内测组。商店版本处于 **Prepare for Submission**。
+2026-12-04（悉尼）。用户完成 iOS 1.0.0（Build 6）TestFlight 真机内测后反馈暂未发现问题。正式版 1.0.0（Build 8）已加入原有内测组，并已提交 Apple App Review。Apple 返回 **Waiting for Review**。审核通过后手动发布。[App Review](https://appstoreconnect.apple.com/apps/6842349525/distribution/reviewsubmissions)
 
 ## 已核对的版本与环境
 
@@ -22,7 +22,7 @@
 |---|---|
 | 待验证 · Apple 授权撤销 | 专用于 Trade Helper 的 Sign in with Apple 密钥已获授权注册，四项签名设置已保存到 Supabase。Apple 接受了签名客户端凭据，并按预期拒绝了测试用无效授权码。使用专用测试 Apple 账号验证授权码交换、删除撤销和用户数据清理。托管的非 Apple 账号删除流程和截图清理已实测通过。 [Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
 | 已配置 · 审核员访问 | Apple 登录保留为主入口。新增邮箱登录供已配置账户使用，App Store Connect 的私有审核资料中已填专用演示凭据和操作说明。演示账户含两种市场、两套策略、六笔虚构历史记录和草稿。当前凭据仅供审核和验证。 [2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
-| 待完成 · 正式截图 | Apple 的 Add for Review 检查只缺中尺寸 Dynamic Island iPhone 截图。已在 iPhone 17 模拟器验证同一应用代码两次冷启动、审核账号原生登录与 Overview、Trades 页面。截图单独运行，测试在采集前处理系统的保存密码提示。订阅留到后续版本。 [截图构建](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b1283092a25a1c71c7d9b6a) · [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
+| 已上传 · 正式截图 | 已在 iPhone 17 模拟器验证两次冷启动、审核账号原生登录以及 Overview、Trades、Trade Record。自动采集在操作折叠的入场条件时中断，从当前已打开的 Trade Record 取得一张无弹窗的真实截图。样例数据为虚构记录，尺寸 1206 × 2622，已放入 App Store Connect 对应槽位并通过提交校验。 [已上传截图](design/app-store/01-trade-record.png) · [截图构建](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b1283092a25a1c71c7d9b6a) |
 
 ## 汇率使用权
 
@@ -50,9 +50,9 @@
 | Customer Support | 由用户主动发送的客服邮件及其附件。 |
 | Coarse Location、Other Diagnostic Data | 托管认证与请求日志的 IP 地址、由连接推断的国家和服务排障记录。 |
 
-## 正式截图清单
+## 正式截图与备选画面
 
-商店使用审查候选包的实际 iPhone 界面和专用样例账户，截图只使用虚构记录。当前要求支持中尺寸 Dynamic Island，竖版可用 `1206 × 2622` 或 `1179 × 2556`，图片无透明通道。以 App Store Connect 的目标尺寸槽位为准。[Apple 截图规格](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
+首版送审已上传 [Trade Record](design/app-store/01-trade-record.png)。截图使用原生 iPhone 界面、专用样例账户和虚构数据。以下是用于后续扩充商品页的画面清单。中尺寸 Dynamic Island 支持 `1206 × 2622` 或 `1179 × 2556` 的无透明通道竖图。[Apple 截图规格](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
 
 1. Overview 有样例交易数据的曲线、胜率、回撤和筛选状态。
 2. Trades 的阶段列表，显示四个阶段计数。
@@ -60,7 +60,7 @@
 4. Trade Record 显示 Entry、Exit、Lot Size、Risk Amount 和 Conditions at Entry。
 5. Strategies 或 Markets 展示策略条件或品种关联。
 
-[项目图册](design/current-ui/README.md)已加入 Build 6 的欢迎页设计，并标注新版交互。正式截图按以上五个场景采集上传。图册中的概念图、带浏览器预览入口的验证图及历史实机反馈图用于产品验收。
+[项目图册](design/current-ui/README.md)已加入 Build 6 的欢迎页设计，并标注新版交互。图册中的概念图、带浏览器预览入口的验证图及历史实机反馈图用于产品验收。
 
 ## 英文商店与审核文案草稿
 

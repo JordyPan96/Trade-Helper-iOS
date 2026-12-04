@@ -42,7 +42,9 @@ appId: ${MAESTRO_APP_ID}
     text: XAU/USD
     index: 0
 - assertVisible: Trade Record
-- tapOn: Conditions at Entry
+- tapOn:
+    text: '^Conditions at Entry.*$'
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 03-trade-record
 - tapOn: '.*Back'

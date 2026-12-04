@@ -54,16 +54,16 @@ try {
   const redact = text => (text ?? '').replaceAll(demoAccountName, '[review email]').replaceAll(demoAccountPassword, '[review password]')
   process.stdout.write(redact(test.stdout))
   process.stderr.write(redact(test.stderr))
-  if (test.error || test.status !== 0) throw new Error(`Native App Store screenshot capture failed${test.error?.code ? ` (${test.error.code})` : ''}.`)
-
   const filenames = ['01-overview.png', '02-trade-workflow.png', '03-trade-record.png', '04-trade-sizing.png', '05-strategies.png']
   const outputs = await readdir(sessionOutput, { recursive: true, withFileTypes: true })
   await mkdir(out, { recursive: true })
   for (const filename of filenames) {
     const matches = outputs.filter(entry => entry.isFile() && entry.name === filename)
+    if (!matches.length && (test.error || test.status !== 0)) continue
     if (matches.length !== 1) throw new Error(`Expected one native capture named ${filename}.`)
     await copyFile(join(matches[0].parentPath, filename), join(out, filename))
   }
+  if (test.error || test.status !== 0) throw new Error(`Native App Store screenshot capture failed${test.error?.code ? ` (${test.error.code})` : ''}.`)
 } finally {
   await rm(sessionOutput, { recursive: true, force: true })
 }
