@@ -42,6 +42,11 @@ export function applyPreview(current: PreviewJournal, command: Command, now = ne
       const exists = state.strategies.some(item => item.id === strategy.id)
       if (!exists && state.strategies.length >= 50) throw new Error('Strategy limit reached (50/50).')
       if (!strategy.name.trim() || strategy.conditions.length > 15 || (strategy.risk && !validRisk(strategy.risk, state.account, previewRates[(strategy.risk.currency ?? state.account.currency) + ':' + state.account.currency]))) throw new Error('Check your strategy settings.')
+      if (command.assignToMarket) {
+        const market = state.markets.find(item => item.id === command.assignToMarket)
+        if (!market) throw new Error('This market is no longer available.')
+        if (!market.strategyIds.includes(strategy.id)) market.strategyIds.push(strategy.id)
+      }
       state.strategies = exists ? state.strategies.map(item => item.id === strategy.id ? strategy : item) : [...state.strategies, strategy]
       break
     }

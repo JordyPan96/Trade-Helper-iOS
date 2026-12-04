@@ -58,6 +58,17 @@ try {
   const savedMarket = await readOne(client, 'journal_markets', market.id)
   assert.equal(savedMarket.name, 'Gold Review')
   assert.deepEqual(savedMarket.strategyIds, [strategy.id])
+  const linkedStrategy = { ...strategy, id: randomUUID(), name: 'Added from trade form' }
+  const createAttached = { kind: 'strategy', strategy: linkedStrategy, assignToMarket: market.id }
+  const attached = await run(client, createAttached)
+  assert.ok(attached.strategies.some(item => item.id === linkedStrategy.id))
+  assert.deepEqual(attached.markets.find(item => item.id === market.id).strategyIds, [strategy.id, linkedStrategy.id])
+  assert.deepEqual((await run(client, createAttached)).markets.find(item => item.id === market.id).strategyIds, [strategy.id, linkedStrategy.id])
+  const rejectedLink = { ...createAttached, strategy: { ...linkedStrategy, id: randomUUID() } }
+  assert.match((await second.client.rpc('journal_command', { command: rejectedLink })).error?.message ?? '', /market is no longer available/i)
+  assert.equal(await readOne(second.client, 'journal_strategies', rejectedLink.strategy.id), undefined)
+  await run(client, { kind: 'deleteStrategy', id: linkedStrategy.id })
+  console.log('Hosted strategy creation atomically appended the link, preserved existing assignments, and rejected a cross-account link.')
   const trade = { id: randomUUID(), marketId: market.id, strategyId: strategy.id, side: 'buy',
     entry: '2310', stop: '2305', target: '', answers: { [strategy.conditions[0].id]: 'Uptrend' } }
 

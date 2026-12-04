@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from 'react'
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { type ReactNode, useRef, useState } from 'react'
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker'
@@ -88,42 +88,64 @@ export function Segmented<T extends string>({ value, items, onChange }: {
       <Text style={[styles.segmentText, item.value === value && { color: c.paper }]}>{item.label}</Text>
     </Pressable>)}</View>
 }
-export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
-  return <Modal transparent animationType="slide" onRequestClose={onClose} visible>
-    <View style={styles.overlay}>
-      <Pressable accessibilityLabel="Dismiss sheet" style={StyleSheet.absoluteFill} onPress={onClose} />
+export function Sheet({ title, onClose, children, header, footer, visible = true, onDismiss }: {
+  title: string; onClose: () => void; children: ReactNode; header?: ReactNode; footer?: ReactNode; visible?: boolean; onDismiss?: () => void;
+}) {
+  const close = () => { Keyboard.dismiss(); onClose() }
+  return <Modal transparent presentationStyle="overFullScreen" animationType="slide" onRequestClose={close} visible={visible} onDismiss={onDismiss}>
+    <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Pressable accessibilityLabel="Dismiss sheet" style={StyleSheet.absoluteFill} onPress={close} />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.handle} />
-        <View style={styles.justify}><Heading>{title}</Heading><Pressable onPress={onClose} accessibilityRole="button"><Text style={styles.link}>Close</Text></Pressable></View>
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{children}</ScrollView>
+        <View style={styles.justify}><Heading>{title}</Heading><Pressable onPress={close} accessibilityRole="button"><Text style={styles.link}>Close</Text></Pressable></View>
+        {header}
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{children}</ScrollView>
         {footer}
       </SafeAreaView>
-    </View>
+    </KeyboardAvoidingView>
   </Modal>
 }
-export function Pick({ title, value, placeholder = 'Choose', choices, onChange, search = false, initialLimit }: {
+export function Pick({ title, value, placeholder = 'Choose', choices, onChange, search = false, initialLimit,
+  searchPlaceholder = 'Search options', emptyMessage = 'No options found.', noMatchesMessage = 'No options found.', actions = [] }: {
   title: string; value: string; placeholder?: string; choices: ReadonlyArray<{ value: string; label: string; detail?: string }>;
-  onChange: (value: string) => void; search?: boolean; initialLimit?: number
+  onChange: (value: string) => void; search?: boolean; initialLimit?: number;
+  searchPlaceholder?: string; emptyMessage?: string; noMatchesMessage?: string;
+  actions?: ReadonlyArray<{ title: string; onPress: () => void; disabled?: boolean }>;
 }) {
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
+  const afterDismiss = useRef<(() => void) | null>(null)
   const normalized = term.trim().toLowerCase()
   const initialChoices = !normalized && initialLimit !== undefined ? choices.slice(0, initialLimit) : choices
   const filtered = initialChoices.filter(option => searchMatches(normalized, option.label + ' ' + (option.detail ?? '') + ' ' + option.value))
     .sort((a, b) => Number(b.value.toLowerCase() === normalized) - Number(a.value.toLowerCase() === normalized))
   const chosen = choices.find(option => option.value === value)
+  const activate = (action: () => void) => {
+    if (afterDismiss.current) return
+    Keyboard.dismiss()
+    if (Platform.OS === 'ios') afterDismiss.current = action
+    setOpen(false)
+    if (Platform.OS !== 'ios') action()
+  }
   return <>
     <View style={{ gap: 6 }}><Text style={styles.label}>{title}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={title + ': ' + (chosen?.label ?? placeholder)} onPress={() => { setTerm(''); setOpen(true) }} style={styles.selector}>
         <Text style={styles.selectorText}>{chosen?.label ?? placeholder}</Text><Text style={styles.link}>⌄</Text>
       </Pressable>
     </View>
-    {open && <Sheet title={title} onClose={() => setOpen(false)}>
-      {search && <Field title="Search" placeholder="Search options" value={term} onChangeText={setTerm} autoCorrect={false} />}
+    {(open || afterDismiss.current !== null) && <Sheet title={title} visible={open} onClose={() => setOpen(false)}
+      onDismiss={() => {
+        const action = afterDismiss.current
+        afterDismiss.current = null
+        action?.()
+      }}
+      header={search && choices.length > 0 ? <Field title="Search" placeholder={searchPlaceholder} value={term} onChangeText={setTerm}
+        autoCorrect={false} autoCapitalize="none" returnKeyType="search" /> : undefined}>
       {filtered.map(option => <Row key={option.value} title={option.label} detail={option.detail}
-        onPress={() => { onChange(option.value); setOpen(false) }}
+        onPress={() => { Keyboard.dismiss(); onChange(option.value); setOpen(false) }}
         trailing={<Text style={[styles.link, value !== option.value && { color: c.muted }]}>{value === option.value ? '●' : '○'}</Text>} />)}
-      {!filtered.length && <Copy>No options found.</Copy>}
+      {!filtered.length && <Copy>{choices.length ? noMatchesMessage : emptyMessage}</Copy>}
+      {actions.map(action => <Button key={action.title} title={action.title} tone="secondary" disabled={action.disabled} onPress={() => activate(action.onPress)} />)}
     </Sheet>}
   </>
 }

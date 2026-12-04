@@ -56,7 +56,7 @@ export type JournalReceipt = {
 }
 export type Command =
   | { kind: 'account'; patch: Partial<Omit<Account, 'timezone'>> }
-  | { kind: 'strategy'; strategy: Strategy }
+  | { kind: 'strategy'; strategy: Strategy; assignToMarket?: string }
   | { kind: 'deleteStrategy'; id: string }
   | { kind: 'market'; market: Market }
   | { kind: 'deleteMarket'; id: string }

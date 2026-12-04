@@ -13,20 +13,22 @@ const newCondition = (): Condition => ({ id: id(), title: '', type: 'text', requ
 
 export default function StrategyEditor() {
   const state = useJournal()
-  const { id: routeId } = useLocalSearchParams<{ id: string }>()
+  const { id: routeId, createId, marketId } = useLocalSearchParams<{ id: string; createId?: string; marketId?: string }>()
   const router = useRouter()
   const existing = state.journal?.strategies.find(item => item.id === routeId)
-  const [form, setForm] = useState(existing ?? initial)
+  const [form, setForm] = useState(() => existing ?? { ...initial(), ...(routeId === 'new' && createId ? { id: createId } : {}) })
   const [draft, setDraft] = useState<Condition | null>(null)
   const [option, setOption] = useState('')
   const [detail, setDetail] = useState('')
   const fx = useCachedRate(form.risk?.mode === 'fixed' ? form.risk.currency : null, state.journal?.account.currency)
   if (!state.journal) return <Redirect href="/sign-in" />
   const account = state.journal.account
+  const assignToMarket = routeId === 'new' ? marketId : undefined
+  const market = state.journal.markets.find(item => item.id === assignToMarket)
   const patch = (value: Partial<Strategy>) => setForm(form => ({ ...form, ...value }))
   const save = async () => {
     if (form.risk && !validRisk(form.risk, account, fx.rate)) { setDetail('Enter a risk within 5% of your account balance.'); return }
-    if (await state.commit({ kind: 'strategy', strategy: { ...form, name: form.name.trim() } })) router.back()
+    if (await state.commit({ kind: 'strategy', strategy: { ...form, name: form.name.trim() }, assignToMarket })) router.back()
   }
   const saveCondition = () => {
     if (!draft) return
@@ -49,6 +51,7 @@ export default function StrategyEditor() {
   }
   const open = (item: Condition) => { setOption(''); setDetail(''); setDraft(item) }
   return <Screen title={existing ? 'Edit Strategy' : 'Add Strategy'} back={() => router.back()}>
+    {assignToMarket && <Copy>{market ? `This strategy will be assigned to ${market.symbol}.` : 'This market is no longer available.'}</Copy>}
     <Field title="Strategy Name" value={form.name} onChangeText={name => patch({ name })} maxLength={80} placeholder="Enter a strategy name" />
     <Pick title="Icon" value={form.icon} choices={icons.map(item => ({ value: item.value, label: item.label + '  ' + item.value }))} onChange={icon => patch({ icon })} />
     <Group title="Conditions" accessory={<Copy>{form.conditions.length} of 15</Copy>}>
@@ -70,7 +73,7 @@ export default function StrategyEditor() {
       {form.risk?.mode === 'fixed' && form.risk.currency && form.risk.currency !== account.currency && <RiskConversionStatus lookup={fx} />}
     </Card></Group>
     {!!detail && !draft && <Copy>{detail}</Copy>}
-    <Button title="Save Strategy" onPress={() => void save()} loading={state.busy} disabled={!form.name.trim()} />
+    <Button title="Save Strategy" onPress={() => void save()} loading={state.busy} disabled={!form.name.trim() || !!(assignToMarket && !market)} />
     {existing && <Button title="Delete Strategy" tone="danger" onPress={() => confirm('Delete Strategy?', 'Existing trades keep their saved details.', 'Delete',
       () => { void state.commit({ kind: 'deleteStrategy', id: existing.id }).then(ok => { if (ok) router.back() }) })} />}
     {draft && <Sheet title={form.conditions.some(item => item.id === draft.id) ? 'Edit Condition' : 'Add Condition'} onClose={() => { setDetail(''); setDraft(null) }}

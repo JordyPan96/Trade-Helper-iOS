@@ -10,10 +10,10 @@ const blank = (): Market => ({ id: id(), symbol: '', name: '', quote: null, unit
 export default function MarketEditor() {
   const state = useJournal()
   const router = useRouter()
-  const route = useLocalSearchParams<{ id: string }>()
+  const route = useLocalSearchParams<{ id: string; createId?: string }>()
   const existing = state.journal?.markets.find(item => item.id === route.id)
   const [mode, setMode] = useState<'catalog' | 'custom'>('catalog')
-  const [form, setForm] = useState(existing ?? blank)
+  const [form, setForm] = useState(() => existing ?? { ...blank(), ...(route.id === 'new' && route.createId ? { id: route.createId } : {}) })
   if (!state.journal) return <Redirect href="/sign-in" />
   const journal = state.journal
   const patch = (fields: Partial<Market>) => setForm(previous => ({ ...previous, ...fields }))
@@ -29,6 +29,8 @@ export default function MarketEditor() {
       <Segmented value={mode} onChange={next => { setMode(next); patch({ symbol: '', name: '' }) }}
         items={[{ value: 'catalog', label: 'Search Catalog' }, { value: 'custom', label: 'Custom Market' }]} />
       {mode === 'catalog' ? <Pick title="Market" placeholder="Search by symbol or name" value={form.symbol} search
+        searchPlaceholder="Search by symbol or name" emptyMessage="All catalog markets are already saved."
+        noMatchesMessage="No catalog markets match your search."
         choices={choices.map(item => ({ value: item.symbol, label: item.symbol, detail: item.name }))}
         onChange={symbol => { const selected = catalog.find(item => item.symbol === symbol); if (selected) patch(selected) }} /> : <>
         <Field title="Symbol" placeholder="e.g. XAUUSD.m" value={form.symbol} autoCapitalize="characters" onChangeText={symbol => patch({ symbol })} maxLength={24} />

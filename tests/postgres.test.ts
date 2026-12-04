@@ -36,6 +36,7 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     `)
     await db.exec(await readFile(new URL('../supabase/migrations/202612030007_restore_journal_grants.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612040001_delete_closed_trade.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612040002_assign_strategy_on_save.sql', import.meta.url), 'utf8'))
     const exposed = await db.query(`
       select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='public' and has_function_privilege('anon', p.oid, 'EXECUTE')
@@ -105,6 +106,19 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
       { id: cid, title: 'Confirmed trend', type: 'boolean', required: true, options: [] },
     ] } })
     await cmd({ kind: 'market', market: { id: mid, name: 'Gold', symbol: 'XAU/USD', quote: 'JPY', units: '999', step: null, minimum: null, pip: null, strategyIds: [sid] } })
+    const linked = { id: randomUUID(), name: 'Linked from trade', icon: 'layers', conditions: [], risk: null }
+    const link = { kind: 'strategy', strategy: linked, assignToMarket: mid } as const
+    const linkedReceipt = await cmd(link)
+    assert.equal(linkedReceipt.revision, linkedReceipt.previousRevision + 1)
+    assert.ok(linkedReceipt.strategies?.some(item => item.id === linked.id))
+    assert.deepEqual(linkedReceipt.markets?.find(item => item.id === mid)?.strategyIds, [sid, linked.id])
+    assert.deepEqual((await cmd(link)).markets?.find(item => item.id === mid)?.strategyIds, [sid, linked.id])
+    await cmd({ kind: 'deleteStrategy', id: linked.id })
+    const missing = { ...linked, id: randomUUID() }
+    const beforeRejection = await revision()
+    await assert.rejects(cmd({ kind: 'strategy', strategy: missing, assignToMarket: randomUUID() }), /market is no longer available/)
+    assert.equal((await db.query('select id from public.journal_strategies where id=$1', [missing.id])).rows.length, 0)
+    assert.equal(await revision(), beforeRejection)
     const trade: TradeInput = { id, marketId: mid, strategyId: sid, side: 'buy', entry: '2310', stop: '2305', target: '2320', answers: { [cid]: false } }
     for (const sample of [
       { symbol: 'GBP/JPY', entry: '190', stop: '189.50', currency: 'AUD', expected: '0.29' },
