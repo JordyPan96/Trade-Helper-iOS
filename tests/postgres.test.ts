@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
-import { refreshUsdRates } from '../supabase/functions/refresh-fx/rates'
 import type { Command, JournalReceipt, Strategy, Trade, TradeInput } from '../src/domain/types'
 
 test('Postgres migrations enforce ownership, ordered trades, rate fallback and exactly-once close', async () => {
@@ -37,6 +36,8 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     await db.exec(await readFile(new URL('../supabase/migrations/202612030007_restore_journal_grants.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612040001_delete_closed_trade.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612040002_assign_strategy_on_save.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612040004_ecb_cache.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612040005_select_ecb_rates.sql', import.meta.url), 'utf8'))
     const exposed = await db.query(`
       select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='public' and has_function_privilege('anon', p.oid, 'EXECUTE')
@@ -63,19 +64,14 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     const legacyStrategy = { id: randomUUID(), name: 'Legacy setup', icon: 'layers', conditions: [], risk: null }
     await db.query('insert into public.journal_strategies values($1,$2,$3)', [owner, legacyStrategy.id, legacyStrategy])
     await db.exec(await readFile(new URL('../supabase/migrations/202612040003_require_strategy_condition.sql', import.meta.url), 'utf8'))
-    const rateHistory = [
-      { base: 'USD', quote: 'AUD', date: '2026-03-28', rate: 1.45 },
-      { base: 'USD', quote: 'JPY', date: '2026-03-29', rate: 150 },
-      { base: 'USD', quote: 'AUD', date: '2026-03-29', rate: 1.53 },
-      { base: 'USD', quote: 'JPY', date: '2026-03-30', rate: 151 },
-    ]
-    await refreshUsdRates(async () => Response.json(rateHistory), async rows => {
-      await db.query(`
-        insert into public.journal_usd_rates(code,date,rate)
-        select code,date,rate from jsonb_to_recordset($1::jsonb) as row(code text,date date,rate numeric)
-        on conflict (code,date) do update set rate=excluded.rate
-      `, [JSON.stringify(rows)])
-    })
+    await db.exec(`
+      insert into public.journal_ecb_rates(code,date,rate) values
+        ('USD','2026-03-28',1.1), ('AUD','2026-03-28',1.595),
+        ('USD','2026-03-29',1.1), ('JPY','2026-03-29',165), ('AUD','2026-03-29',1.683),
+        ('JPY','2026-03-30',166.1);
+      insert into public.journal_usd_rates(code,date,rate) values
+        ('XOF','2026-03-30',590), ('AUD','2026-03-31',1.8);
+    `)
     const asUser = async (uid: string) => {
       await db.exec('set role authenticated')
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid])
@@ -96,7 +92,9 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     assert.deepEqual(await syncState(), { deleting: false, revision: 1 })
     await assert.rejects(db.query('select journal_private.journal_command($1::jsonb)', [JSON.stringify({ kind: 'account', patch: { balance: '0' } })]), /permission denied/)
     const fx = await db.query<{ result: { rate: string; date: string } }>("select public.journal_fx('USD','AUD') as result")
-    assert.deepEqual(fx.rows[0].result, { rate: '1.53', date: '2026-03-29' })
+    assert.deepEqual(fx.rows[0].result, { rate: '1.53', date: '2026-03-29', source: 'ECB' })
+    const unavailable = await db.query<{ result: null }>("select public.journal_fx('USD','XOF') as result")
+    assert.equal(unavailable.rows[0].result, null)
     const cross = await db.query<{ result: { rate: string; date: string } }>("select public.journal_fx('JPY','AUD') as result")
     assert.equal(cross.rows[0].result.date,'2026-03-29')
     assert.equal(Number(cross.rows[0].result.rate),0.0102)

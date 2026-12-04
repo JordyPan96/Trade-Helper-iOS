@@ -51,11 +51,11 @@ export function Tag({ children, tone = 'blue' }: { children: ReactNode; tone?: '
   return <Text style={[styles.tag, { color: tone === 'green' ? c.green : tone === 'red' ? c.red : tone === 'gray' ? c.muted : c.blueText,
     backgroundColor: tone === 'green' ? c.greenBg : tone === 'red' ? c.redBg : c.subtle }]}>{children}</Text>
 }
-export function Button({ title, onPress, disabled, tone = 'primary', loading = false, small, accessibilityLabel }: {
-  title: string; onPress: () => void; disabled?: boolean; loading?: boolean; tone?: 'primary' | 'secondary' | 'danger' | 'quiet'; small?: boolean; accessibilityLabel?: string
+export function Button({ title, onPress, disabled, tone = 'primary', loading = false, small, accessibilityLabel, testID }: {
+  title: string; onPress: () => void; disabled?: boolean; loading?: boolean; tone?: 'primary' | 'secondary' | 'danger' | 'quiet'; small?: boolean; accessibilityLabel?: string; testID?: string
 }) {
   const primary = tone === 'primary'
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled || loading, busy: loading }}
+  return <Pressable onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled || loading, busy: loading }}
     disabled={disabled || loading} style={({ pressed }) => [styles.button, primary && styles.primary,
       tone === 'secondary' && styles.secondary, tone === 'danger' && styles.danger, tone === 'quiet' && styles.quiet,
       small && { minHeight: 32, paddingVertical: 4 }, pressed && { opacity: 0.72 }, disabled && styles.disabled]}>

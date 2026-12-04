@@ -1,10 +1,20 @@
 import Decimal from 'decimal.js'
 import { useEffect, useState } from 'react'
+import { Linking, Text } from 'react-native'
 import { useJournal } from '@/data/useJournal'
 import { currencies, favoriteCurrencies, riskModes } from '@/domain/catalog'
 import type { Rate, Risk } from '@/domain/types'
 import { decimal } from '@/domain/rules'
 import { Button, Copy, Field, Pick, Segmented } from './primitives'
+import { colors } from './theme'
+
+const ecbReferencePage = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html'
+
+export function EcbRateSource() {
+  return <Copy>Currency conversions use EUR reference rates from the <Text accessibilityRole="link"
+    style={{ color: colors.blueText, textDecorationLine: 'underline' }}
+    onPress={() => void Linking.openURL(ecbReferencePage)}>European Central Bank</Text>.</Copy>
+}
 
 export function useCachedRate(from: string | null | undefined, to: string | undefined) {
   const { referenceRates, rateVersion } = useJournal()
@@ -31,12 +41,14 @@ export function useCachedRate(from: string | null | undefined, to: string | unde
 
 export function RiskConversionStatus({ lookup }: { lookup: ReturnType<typeof useCachedRate> }) {
   const { loading, failed, rate, retry } = lookup
-  if (loading) return rate ? null : <Copy>Loading risk conversion rate…</Copy>
+  if (loading && !rate) return <Copy>Loading risk conversion rate…</Copy>
   if (failed) return <>
     <Copy>{rate ? 'Could not refresh FX. Showing the last available rate.' : 'Could not load the risk conversion rate.'}</Copy>
+    {rate?.source === 'ECB' && <EcbRateSource />}
     <Button small title="Retry FX Rate" tone="quiet" onPress={retry} />
   </>
-  return rate ? null : <Copy>No reference rate is available for that risk currency.</Copy>
+  if (!rate) return <Copy>No reference rate is available for that risk currency.</Copy>
+  return rate.source === 'ECB' ? <EcbRateSource /> : null
 }
 
 export function RiskFields({ risk, currency, onChange }: { risk: Risk; currency: string; onChange: (risk: Risk) => void }) {

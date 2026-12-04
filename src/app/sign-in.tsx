@@ -41,11 +41,11 @@ export default function SignIn() {
       setPassword('')
       setEmailForm(false)
     }}>
-      <Field title="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
+      <Field title="Email" testID="review-email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
         autoComplete="email" keyboardType="email-address" editable={!state.busy} />
-      <Field title="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password"
+      <Field title="Password" testID="review-password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password"
         returnKeyType="go" onSubmitEditing={() => void submit()} editable={!state.busy} />
-      <Button title="Sign In" onPress={() => void submit()} disabled={!valid} loading={state.busy} />
+      <Button title="Sign In" testID="review-submit" onPress={() => void submit()} disabled={!valid} loading={state.busy} />
     </Screen>
   }
   const apple = async () => {
@@ -84,7 +84,7 @@ export default function SignIn() {
             style={welcomeStyles.appleButton} /> :
           <Copy>Sign in with Apple is available in a configured iPhone build.</Copy>}
         {state.session && <Button title="Retry Loading Journal" tone="secondary" onPress={() => void state.reload()} loading={state.loading} />}
-        {state.setup && !state.session && <Button title="Sign in with email" tone="quiet" disabled={state.busy || state.loading} onPress={() => {
+        {state.setup && !state.session && <Button title="Sign in with email" testID="email-sign-in" tone="quiet" disabled={state.busy || state.loading} onPress={() => {
           state.clearError()
           setEmailForm(true)
         }} />}

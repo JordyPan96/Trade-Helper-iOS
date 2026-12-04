@@ -94,18 +94,21 @@ try {
 
   const quote = must(await client.rpc('journal_fx', { from_code: 'USD', to_code: 'AUD' }), 'Read USD/AUD')
   const cross = must(await client.rpc('journal_fx', { from_code: 'JPY', to_code: 'AUD' }), 'Read JPY/AUD')
-  const snapshot = must(await admin.from('journal_usd_rates').select('code,rate,date')
-    .in('code', ['AUD', 'JPY']).in('date', [quote.date, cross.date]), 'Read the persisted Frankfurter snapshot')
+  const snapshot = must(await admin.from('journal_ecb_rates').select('code,rate,date')
+    .in('code', ['AUD', 'JPY', 'USD']).in('date', [quote.date, cross.date]), 'Read the persisted ECB snapshot')
   const cached = (code, date) => snapshot.find(row => row.code === code && row.date === date)?.rate
   const crossAud = cached('AUD', cross.date)
   const crossJpy = cached('JPY', cross.date)
   assert.ok(crossAud && crossJpy, 'Both sides of the cross rate must share a quote date.')
   assert.ok(new Decimal(cross.rate).minus(new Decimal(crossAud).div(crossJpy)).abs().lt('0.000000000001'))
-  assert.equal(Number(quote.rate), cached('AUD', quote.date))
-  const source = new URL('https://api.frankfurter.dev/v2/rates')
-  source.search = new URLSearchParams({ base: 'USD', quotes: 'AUD,JPY', from: cross.date, to: cross.date }).toString()
+  assert.equal(quote.source, 'ECB')
+  assert.equal(cross.source, 'ECB')
+  assert.ok(new Decimal(quote.rate).minus(new Decimal(cached('AUD', quote.date)).div(cached('USD', quote.date))).abs().lt('0.000000000001'))
+  assert.equal(must(await client.rpc('journal_fx', { from_code: 'USD', to_code: 'XOF' }), 'Confirm unlisted currency'), null)
+  const source = new URL('https://api.frankfurter.dev/v2/providers/ecb/rates')
+  source.searchParams.set('date', cross.date)
   const response = await fetch(source, { signal: AbortSignal.timeout(15_000) })
-  assert.ok(response.ok, 'Read the corresponding Frankfurter quote date.')
+  assert.ok(response.ok, 'Read ECB rates for the corresponding quote date.')
   const provider = await response.json()
   for (const [code, saved] of [['AUD', crossAud], ['JPY', crossJpy]]) {
     const live = provider.find(row => row.date === cross.date && row.quote === code)?.rate

@@ -24,7 +24,7 @@ export type TradeInput = {
   target: string;
   answers: Record<string, ConditionValue>;
 }
-export type Rate = { rate: string; date: string }
+export type Rate = { rate: string; date: string; source?: 'ECB' }
 export type Estimates = { risk: string | null; percent: string | null; lots: string | null; ratio: string | null; rate: Rate | null; riskRate?: Rate | null; belowMinimum: boolean }
 export type Trade = TradeInput & {
   status: Status;

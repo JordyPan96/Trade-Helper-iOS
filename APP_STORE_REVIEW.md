@@ -8,8 +8,8 @@
 |---|---|
 | GitHub 和 Codemagic | Build 6 对应 `d23c19e`，留在 TestFlight 内测。正式版 Build 7 对应 `f826827`，使用常规 App Store Connect 导出，已关联正式草稿并分发到现有 TestFlight 内测组。后续提交只增加截图采集、验证及发行记录。 [Build 7 构建日志](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b1267b62a25a1c71c7d90d2) |
 | 签名 IPA | 正式版包为 1.0.0（7），iOS 27.2 SDK，最低 iOS 16.4，设备类型为 iPhone。CI 校验 Bundle ID、构建号、签名的 Apple 登录权限和与 App Privacy 对应的主应用隐私清单。Apple 回报上传成功。 |
-| Supabase | 本地与远端共 10 个迁移版本一致。部署的 `apple-account` 和 `refresh-fx` 源文件逐一与仓库比对一致。Apple Provider 已启用，匿名同步被拒，截图桶为私有。 |
-| 汇率 | 每日任务已启用。最近一次于悉尼时间 12 月 4 日约 09:00 执行成功，最新参考报价日期为 12 月 3 日，最近 7 天有 189 种币种记录。代码和验收仍按最新可用参考报价处理换算。 |
+| Supabase | 正式数据库已应用 12 个迁移。`refresh-fx` 已切换至 ECB，`apple-account` 的授权撤销配置已保存。Apple Provider 已启用，匿名同步被拒，截图桶为私有。 |
+| 汇率 | 每日任务沿用 22:00 UTC。通过实际任务命令首次刷新 ECB 缓存，返回 HTTP 200，写入 150 个币种与日期组合，最新报价为 2026-12-03，共 30 种货币。已复验 AUD、JPY、USD 的交叉换算，从最近共同报价日读取。 |
 | 自动化 | TypeScript、22 项自动化验证、托管 Supabase CRUD 和隔离回归、正式候选包两次 iOS 模拟器冷启动均通过。真实审核样例账户通过浏览器上的错误密码、正确登录、Overview、History、草稿及登出。真实 Apple 账户的授权撤销还需 iPhone 验证。 |
 | 首发设置 | App Store Connect 已保存 148 个国家或地区。澳大利亚、美国、加拿大、英国、瑞士和挪威均显示 `Available on App Release`。按用户的首发决定，从原先选中的 175 个店面中移出了欧盟 27 个店面。澳大利亚是定价基准，价格为 A$0.00，全球年龄评级为 18+。审核通过后手动发布。 |
 | 客服与隐私 | 公开客服为 `2018jordyp@gmail.com`。[支持页面](https://jordypan96.github.io/Trade-Helper-iOS/)和[隐私政策](https://jordypan96.github.io/Trade-Helper-iOS/privacy.html)通过 HTTPS 访问，两个 URL 及隐私选择链接均已保存至 App Store Connect。已获确认发布 App Privacy 标签。登录页、Settings 和 Codemagic 构建变量已接入正式联系方式。 |
@@ -22,17 +22,13 @@
 |---|---|
 | 待验证 · Apple 授权撤销 | 专用于 Trade Helper 的 Sign in with Apple 密钥已获授权注册，四项签名设置已保存到 Supabase。Apple 接受了签名客户端凭据，并按预期拒绝了测试用无效授权码。使用专用测试 Apple 账号验证授权码交换、删除撤销和用户数据清理。托管的非 Apple 账号删除流程和截图清理已实测通过。 [Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
 | 已配置 · 审核员访问 | Apple 登录保留为主入口。新增邮箱登录供已配置账户使用，App Store Connect 的私有审核资料中已填专用演示凭据和操作说明。演示账户含两种市场、两套策略、六笔虚构历史记录和草稿。当前凭据仅供审核和验证。 [2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
-| 待完成 · 正式截图与内容权利 | Apple 的 Add for Review 检查要求中尺寸 Dynamic Island iPhone 截图和 Content Rights Information。原生截图任务已启动。Frankfurter 汇集多个机构的参考报价，数据使用权需按来源条款核对，应用内使用方式为计算参考仓位。订阅留到后续版本。 [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) · [Frankfurter 数据条款](https://frankfurter.dev/license/) |
+| 待完成 · 正式截图与内容权利 | Apple 的 Add for Review 检查要求中尺寸 Dynamic Island iPhone 截图和 Content Rights Information。更新后的候选版须展示 ECB 带来源链接的手数估算。订阅留到后续版本。 [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
 
 ## 汇率使用权
 
-首版保留现有 Frankfurter 覆盖，待取得能够支持该用途的权利证明后填写 Apple 的 Content Rights Information。2026-11-27 至 2026-12-03 的公开 USD 基准响应通过 `expand=providers` 显示 103 个报价贡献方。Frankfurter 的 MIT 软件许可覆盖代码、文档和容器镜像，数据仍受各来源条款约束。[Frankfurter 条款](https://frankfurter.dev/license/) · [混合参考汇率方法](https://frankfurter.dev/methodology/)
+首版使用 Frankfurter 的 ECB 专用接口，逐条与 ECB 官方发布的 EUR 基准报价核对后缓存。应用和公开支持页标明来源，并说明交叉汇率是从 EUR 报价计算的。ECB 的条款允许符合条件的免费使用，要求准确引用、标明来源并说明加工方式。未来加订阅时复核收费前及访问时的告知要求。[ECB 使用条款](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) · [ECB 原始汇率](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) · [Frankfurter 数据条款](https://frankfurter.dev/license/)
 
-- CFETS 的市场数据条款要求就使用、存储及衍生用途取得书面许可。查询期内，其报价参与了 25 种货币的混合报价。[CFETS 市场数据服务](https://www.chinamoney.com.cn/english/svcmds/)
-- IMF 统计数据的条款含准确性和来源署名要求。潜在商业再利用需向 IMF 询问许可。[IMF 数据使用条款](https://www.imf.org/en/About/copyright-and-terms)
-- FBIL 公布了境外使用与参考汇率许可安排。首版的仓位估算与未来付费版本的适用条件需向其确认。[FBIL 数据许可问答](https://www.fbil.org.in/uploads/Data_Fee_Schedule_FAQ_repl_3576a15203.pdf)
-
-书面询价应说明每日刷新、服务器缓存及失败时的缓存回退、AUD 等账户币种与仓位估算、授权用户访问、全球免费发行和未来可能增加付费订阅。询价须覆盖服务商是否能转授权、原始及混合报价、数据留存、署名、地域和后续付费范围。
+已有交易保留当时保存的估算快照。新估算只读取独立的 ECB 缓存。没有 ECB 报价的跨币种手数显示 `NA`，品种搜索和交易记录继续可用。
 
 ## 其他审核项
 

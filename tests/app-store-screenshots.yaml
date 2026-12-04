@@ -2,21 +2,27 @@ appId: ${MAESTRO_APP_ID}
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Sign in with email
+    visible:
+      id: email-sign-in
     timeout: 30000
-- tapOn: Sign in with email
-- tapOn: Email
+- tapOn:
+    id: email-sign-in
+- tapOn:
+    id: review-email
 - inputText: ${MAESTRO_EMAIL}
-- tapOn: Password
+- tapOn:
+    id: review-password
 - inputText: ${MAESTRO_PASSWORD}
 - hideKeyboard
-- tapOn: Sign In
+- tapOn:
+    id: review-submit
 - extendedWaitUntil:
     visible: Cumulative Net P&L · AUD
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 01-overview
-- tapOn: '^(Trades|Trades, tab.*)$'
+- tapOn:
+    id: tab-trades
 - assertVisible: Stage
 - waitForAnimationToEnd
 - takeScreenshot: 02-trade-workflow
@@ -38,7 +44,8 @@ appId: ${MAESTRO_APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: 04-trade-sizing
 - tapOn: '.*Back'
-- tapOn: '^(Strategies|Strategies, tab.*)$'
+- tapOn:
+    id: tab-strategies
 - assertVisible: Pin Bar Reversal
 - waitForAnimationToEnd
 - takeScreenshot: 05-strategies

@@ -928,6 +928,7 @@ async function verifyReviewAccount() {
   await tap('Drafts')
   await button('Edit Draft XAU/USD').click()
   await visible('Calculated Lot Size')
+  await page.getByRole('link', { name: 'European Central Bank', exact: true }).waitFor()
   reviewStep = 'logging out'
   await tap('‹ Back')
   await tap('Settings')

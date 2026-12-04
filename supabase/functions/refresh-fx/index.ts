@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { refreshUsdRates, usdRatesUrl } from './rates.ts'
+import { ecbOfficialRatesUrl, ecbRatesUrl, refreshEcbRates } from './rates.ts'
 
 Deno.serve(async request => {
   if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
@@ -7,10 +7,11 @@ Deno.serve(async request => {
   if (!secret || request.headers.get('x-journal-job-key') !== secret) return new Response('Unauthorized', { status: 401 })
   try {
     const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const rates = await refreshUsdRates(
-      () => fetch(usdRatesUrl(), { signal: AbortSignal.timeout(12000) }),
+    const rates = await refreshEcbRates(
+      () => fetch(ecbRatesUrl(), { signal: AbortSignal.timeout(12000) }),
+      () => fetch(ecbOfficialRatesUrl, { signal: AbortSignal.timeout(12000) }),
       async rows => {
-        const saved = await client.from('journal_usd_rates').upsert(rows, { onConflict: 'code,date' })
+        const saved = await client.from('journal_ecb_rates').upsert(rows, { onConflict: 'code,date' })
         if (saved.error) throw saved.error
       },
     )

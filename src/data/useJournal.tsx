@@ -137,7 +137,19 @@ export function JournalProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = database
     if (!client) return
+    let receivedSession = false
+    const initialWait = setTimeout(() => {
+      if (receivedSession) return
+      setError('Could not restore your saved session. Try signing in again.')
+      setInitialized(true)
+      setLoading(false)
+    }, 12000)
     const subscription = client.auth.onAuthStateChange((_event, next) => {
+      if (!receivedSession) {
+        receivedSession = true
+        clearTimeout(initialWait)
+        setError('')
+      }
       const owner = next?.user.id ?? null
       if (currentOwner.current !== owner) {
         currentOwner.current = owner
@@ -159,7 +171,7 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       else client.auth.stopAutoRefresh()
     })
     if (AppState.currentState === 'active') client.auth.startAutoRefresh()
-    return () => { cloudRead.current?.abort(); subscription.data.subscription.unsubscribe(); app.remove(); client.auth.stopAutoRefresh() }
+    return () => { clearTimeout(initialWait); cloudRead.current?.abort(); subscription.data.subscription.unsubscribe(); app.remove(); client.auth.stopAutoRefresh() }
   }, [])
 
   const reload = useCallback(async () => {

@@ -6,7 +6,7 @@ import { capacity, money, sizing, validateTrade } from '@/domain/rules'
 import type { ConditionValue, Market, TradeInput } from '@/domain/types'
 import { Button, Card, Copy, Field, Group, Pick, Row, Screen, Segmented, Warning, styles } from '@/ui/primitives'
 import { MultiSheet } from '@/ui/Filters'
-import { useCachedRate } from '@/ui/RiskFields'
+import { EcbRateSource, useCachedRate } from '@/ui/RiskFields'
 import { useMonthReset } from '@/ui/useMonthReset'
 import { colors as c } from '@/ui/theme'
 
@@ -121,6 +121,7 @@ export default function TradeForm() {
       {quoteFx.loading && !fx && <Copy>Loading the latest cached FX rate…</Copy>}
       {fx && <Copy>FX reference rate · {fx.date}</Copy>}
       {riskFx.rate && <Copy>Risk conversion rate · {riskFx.rate.date}</Copy>}
+      {(fx?.source === 'ECB' || riskFx.rate?.source === 'ECB') && <EcbRateSource />}
       {base?.mode === 'fixed' && !!base.currency && base.currency !== currency && !riskFx.rate && !riskFx.failed &&
         <Copy>{riskFx.loading ? 'Loading risk conversion rate…' : 'No reference rate is available for the fixed risk currency.'}</Copy>}
       {result.belowMinimum && <Copy>Below minimum lot size.</Copy>}

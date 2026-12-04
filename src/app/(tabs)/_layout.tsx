@@ -18,7 +18,7 @@ export default function TabsLayout() {
     tabBarHideOnKeyboard: true,
     tabBarStyle: { backgroundColor: c.paper, borderTopColor: c.border, ...(Platform.OS === 'web' ? { height: 56 } : {}) },
     tabBarLabelStyle: { fontSize: 10, fontWeight: '600' }, sceneStyle: { backgroundColor: c.bg } }}>
-    {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label,
+    {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label, tabBarButtonTestID: 'tab-' + tab.name,
       tabBarIcon: ({ color, size }) => <TabIcon name={tab.icon} color={typeof color === 'string' ? color : c.ink} size={size} /> }} />)}
   </Tabs>
 }

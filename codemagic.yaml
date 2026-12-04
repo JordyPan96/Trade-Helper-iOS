@@ -20,6 +20,15 @@ definitions:
     - &sign
       name: Use provisioned signing profiles
       script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj
+    - &installUiDriver
+      name: Install the iOS UI test driver
+      script: |
+        set -euo pipefail
+        env -i HOME="$HOME" PATH="$PATH" bash -o pipefail -c 'curl --fail --silent --show-error --location https://get.maestro.mobile.dev | bash'
+        printf 'PATH=%s/.maestro/bin:%s\n' "$HOME" "$PATH" >> "$CM_ENV"
+    - &verifyReviewAccess
+      name: Verify access to the review account
+      script: node scripts/capture-app-store.mjs --verify
 workflows:
   ios-native-check:
     name: Trade Helper unsigned iOS build
@@ -72,13 +81,13 @@ workflows:
     instance_type: mac_mini_m2
     integrations: &distributionIntegration
       app_store_connect: trade_helper_apple
-    environment: &distributionEnvironment
+    environment:
       node: "22"
       xcode: "27.2"
       cocoapods: default
       groups:
         - trade_helper_testflight
-      ios_signing:
+      ios_signing: &distributionSigning
         certificates:
           - trade_helper_distribution_certificate
         provisioning_profiles:
@@ -107,7 +116,7 @@ workflows:
           mkdir -p "$build_dir"
           xcodebuild -workspace ios/TradeHelper.xcworkspace -scheme TradeHelper \
             -configuration Release -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$build_dir" CODE_SIGNING_ALLOWED=NO build -quiet \
+            -derivedDataPath "$build_dir" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build -quiet \
             2>&1 | tee "$build_dir/xcodebuild.log"
 
           app="$build_dir/Build/Products/Release-iphonesimulator/TradeHelper.app"
@@ -134,7 +143,10 @@ workflows:
             mkdir -p "$screenshots"
             xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
               --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
-            node scripts/capture-app-store.mjs "$device" "$screenshots"
+            if ! node scripts/capture-app-store.mjs "$device" "$screenshots"; then
+              xcrun simctl io "$device" screenshot "$build_dir/ui-test-failure.png"
+              exit 1
+            fi
           fi
       - name: Use distribution signing profiles
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
@@ -143,7 +155,7 @@ workflows:
         script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
       - name: Check the signed package
         script: python3 scripts/verify-ios-ipa.py
-    artifacts: &distributionArtifacts
+    artifacts:
       - build/ios/ipa/*.ipa
       - build/ios-launch/launch.png
       - build/ios-launch/xcodebuild.log
@@ -157,12 +169,22 @@ workflows:
     name: Trade Helper App Store Candidate
     instance_type: mac_mini_m2
     integrations: *distributionIntegration
-    environment: *distributionEnvironment
+    environment:
+      node: "22"
+      xcode: "27.2"
+      cocoapods: default
+      groups:
+        - trade_helper_testflight
+      ios_signing: *distributionSigning
+      vars:
+        TRADE_HELPER_CAPTURE_STORE_SCREENSHOTS: "1"
     scripts:
       - name: Check release configuration and backend
         script: node scripts/check-ios-environment.mjs --testflight
       - *selectBuildNumber
       - *install
+      - *installUiDriver
+      - *verifyReviewAccess
       - *prepare
       - *smokeReleaseLaunch
       - name: Use App Store distribution signing profiles
@@ -170,7 +192,12 @@ workflows:
       - *buildDistributionIpa
       - name: Check the App Store package
         script: python3 scripts/verify-ios-ipa.py --app-store
-    artifacts: *distributionArtifacts
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/store-screenshots/*.png
+      - build/ios-launch/ui-test-failure.png
+      - build/ios-launch/xcodebuild.log
+      - /tmp/xcodebuild_logs/*.log
     publishing: *distributionPublishing
   ios-store-screenshots:
     name: Trade Helper Native Store Screenshots
@@ -187,15 +214,11 @@ workflows:
     scripts:
       - *checkEnvironment
       - *install
-      - name: Install the iOS UI test driver
-        script: |
-          set -euo pipefail
-          env -i HOME="$HOME" PATH="$PATH" bash -o pipefail -c 'curl --fail --silent --show-error --location https://get.maestro.mobile.dev | bash'
-          printf 'PATH=%s/.maestro/bin:%s\n' "$HOME" "$PATH" >> "$CM_ENV"
-      - name: Verify access to the review account
-        script: node scripts/capture-app-store.mjs --verify
+      - *installUiDriver
+      - *verifyReviewAccess
       - *prepare
       - *smokeReleaseLaunch
     artifacts:
       - build/store-screenshots/*.png
+      - build/ios-launch/ui-test-failure.png
       - build/ios-launch/xcodebuild.log
