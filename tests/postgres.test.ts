@@ -35,6 +35,7 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
       grant all on all sequences in schema public to anon, authenticated;
     `)
     await db.exec(await readFile(new URL('../supabase/migrations/202612030007_restore_journal_grants.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612040001_delete_closed_trade.sql', import.meta.url), 'utf8'))
     const exposed = await db.query(`
       select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='public' and has_function_privilege('anon', p.oid, 'EXECUTE')
@@ -149,6 +150,7 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     assert.equal(trades.rows.length,1)
     assert.equal(trades.rows[0].data.status,'closed')
     assert.equal(trades.rows[0].data.estimate?.lots,'0.19')
+    assert.equal(Number(trades.rows[0].data.estimate?.risk), 150)
     assert.equal(trades.rows[0].data.multiple,'1.17')
     const balance = await db.query<{ balance: string }>("select data->>'balance' as balance from public.journal_accounts")
     assert.equal(Number(balance.rows[0].balance),10156)
@@ -160,15 +162,33 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     const removedPicture = await cmd({ kind: 'screenshot', id, path: null })
     assert.equal(removedPicture.trade?.screenshot, null)
     assert.equal(removedPicture.previousScreenshot, path)
-    await db.exec('reset role')
-    const monthlyLossId = randomUUID()
-    const loss = { ...trades.rows[0].data, id: monthlyLossId, pnl: '-238.00', multiple: '-1.00', closedAt }
-    await db.query("insert into public.journal_trades(owner,id,status,closed_at,data) values($1,$2,'closed',$3,$4::jsonb)", [owner,monthlyLossId,closedAt,JSON.stringify(loss)])
-    await asUser(owner)
+    const loss = { ...trade, id: randomUUID() }
+    await cmd({ kind: 'activate', trade: loss })
+    await assert.rejects(cmd({ kind: 'deleteTrade', id: loss.id, expected: 'closed' }), /unavailable/)
+    await cmd({ kind: 'condition', id: loss.id, conditionId: cid, met: true })
+    for (const stage of ['idea','conditions_met','order_placed'] as const) await cmd({ kind: 'advance', id: loss.id, expected: stage })
+    const lost = await cmd({ ...close, id: loss.id, pnl: '-238', exit: '2305' })
+    assert.equal(Number(lost.account.balance), 9918)
+    const lossPath = owner + '/' + loss.id + '/chart'
+    await db.query("insert into storage.objects(bucket_id,name) values ('trade-screenshots',$1)", [lossPath])
+    await cmd({ kind: 'screenshot', id: loss.id, path: lossPath })
     await cmd({ kind: 'account', patch: { monthlyLimit: 1 } })
     const draft = { ...trade, id: randomUUID() }
     await cmd({ kind: 'draft', trade: draft })
     await assert.rejects(cmd({ kind: 'activate', trade: draft }), /Monthly loss limit reached/)
+    const deletion = { kind: 'deleteTrade', id: loss.id, expected: 'closed' } as const
+    const removed = await cmd(deletion)
+    assert.equal(removed.tradeId, loss.id)
+    assert.equal(removed.trade, null)
+    assert.equal(Number(removed.account.balance), 10156)
+    assert.equal(removed.previousScreenshot, lossPath)
+    assert.equal(removed.revision, removed.previousRevision + 1)
+    assert.equal((await cmd(deletion)).revision, removed.revision)
+    assert.equal((await db.query('select 1 from public.journal_trades where id=$1', [loss.id])).rows.length, 0)
+    await db.query('delete from storage.objects where name=$1', [lossPath])
+    const probe = { ...trade, id: randomUUID() }
+    await cmd({ kind: 'activate', trade: probe })
+    await cmd({ kind: 'deleteTrade', id: probe.id, expected: 'idea' })
     await db.exec('reset role')
     for (let i = 0; i < 49; i++) {
       const added = { ...draft, id: randomUUID() }
@@ -215,8 +235,14 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     assert.deepEqual(await syncState(), { deleting: false, revision: 0 })
     assert.equal((await db.query('select * from storage.objects')).rows.length,0)
     await assert.rejects(cmd({ kind: 'deleteTrade', id, expected: 'idea' }), /unavailable/)
+    await assert.rejects(cmd({ kind: 'deleteTrade', id, expected: 'closed' }), /unavailable/)
     await assert.rejects(cmd({ kind: 'close', id, exit: '2222', pnl: '200', closedAt, notes: '' }), /unavailable/)
     await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values ('trade-screenshots',$1)", [path + '-2']), /row-level security/)
+    await asUser(owner)
+    await cmd({ kind: 'account', patch: { balance: '8000' } })
+    const removedAfterReset = await cmd({ kind: 'deleteTrade', id, expected: 'closed' })
+    assert.equal(removedAfterReset.trade, null)
+    assert.equal(Number(removedAfterReset.account.balance), 8000)
     await db.exec('reset role')
     const otherPath = other + '/trade/chart'
     await db.query("insert into storage.objects(bucket_id,name) values ('trade-screenshots',$1)", [otherPath])

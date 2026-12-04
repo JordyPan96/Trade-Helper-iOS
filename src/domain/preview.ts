@@ -13,7 +13,9 @@ export const emptyPreview = (): Journal => ({
   strategies: [], markets: [], trades: [],
 })
 
-export function applyPreview(current: Journal, command: Command, now = new Date()): Journal {
+type PreviewJournal = Journal & { settlementsSinceBalanceEdit?: string[] }
+
+export function applyPreview(current: PreviewJournal, command: Command, now = new Date()): PreviewJournal {
   const state = structuredClone(current)
   const limits = capacity(state, now)
   const at = now.toISOString()
@@ -31,6 +33,7 @@ export function applyPreview(current: Journal, command: Command, now = new Date(
       if (command.patch.risk && !validRisk(next.risk, next, previewRates[(next.risk.currency ?? next.currency) + ':' + next.currency])) throw new Error('Risk must be positive and within 5% of the balance.')
       if (!decimal(next.lotStep)?.gt(0) || !Number.isInteger(next.monthlyLimit) || next.monthlyLimit < 1 ||
         !decimal(next.lossFactor)?.gt(0) || !decimal(next.winFactor)?.gt(0)) throw new Error('Enter valid position sizing settings.')
+      if (command.patch.balance !== undefined || next.currency !== state.account.currency) state.settlementsSinceBalanceEdit = []
       state.account = next
       break
     }
@@ -112,6 +115,7 @@ export function applyPreview(current: Journal, command: Command, now = new Date(
       const distance = entry.minus(decimal(item.stop)!).abs()
       const balance = decimal(state.account.balance) ?? decimal('0')!
       state.account.balance = balance.add(pnl).toFixed(2)
+      state.settlementsSinceBalanceEdit?.push(item.id)
       item.status = 'closed'
       item.exit = command.exit
       item.pnl = pnl.toFixed(2)
@@ -120,10 +124,20 @@ export function applyPreview(current: Journal, command: Command, now = new Date(
       item.notes = command.notes
       break
     }
-    case 'deleteTrade':
-      if (getTrade().status !== command.expected || command.expected === 'closed') throw new Error('This record cannot be removed.')
-      state.trades = state.trades.filter(item => item.id !== command.id)
+    case 'deleteTrade': {
+      if (!trade && command.expected === 'closed') break
+      const item = getTrade()
+      if (item.status !== command.expected) throw new Error('This record cannot be removed.')
+      if (item.status === 'closed' && item.currency === state.account.currency &&
+        (state.settlementsSinceBalanceEdit?.includes(item.id) ?? true)) {
+        const balance = decimal(state.account.balance)
+        const pnl = decimal(item.pnl)
+        if (balance && pnl) state.account.balance = balance.minus(pnl).toFixed(2)
+      }
+      state.settlementsSinceBalanceEdit = state.settlementsSinceBalanceEdit?.filter(id => id !== item.id)
+      state.trades = state.trades.filter(record => record.id !== item.id)
       break
+    }
     case 'screenshot': {
       const item = getTrade()
       if (item.status !== 'closed') throw new Error('Only closed trades can have a screenshot.')

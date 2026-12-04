@@ -75,9 +75,19 @@ export default function Trades() {
     action={tab !== 'history' && <Button title="New Trade Idea" onPress={add} />} />
 
   const renderTrade = ({ item: trade }: { item: Trade }) => {
+    const closed = trade.status === 'closed'
+    const remove = () => {
+      if (state.busy) return
+      confirm(closed ? 'Delete Trade Record?' : 'Delete Trade?', closed
+        ? `Are you sure you want to delete this ${trade.symbol} trade record? Its results will be removed from your journal and your account balance may change.`
+        : 'This trade will be removed from your journal.', 'Delete',
+      () => void state.commit({ kind: 'deleteTrade', id: trade.id, expected: trade.status }))
+    }
     const positive = (decimal(trade.pnl)?.gte(0) ?? true)
     const required = trade.conditions.filter(item => item.required)
-    const headline = <Pressable accessibilityRole="button" accessibilityLabel={(trade.status === 'draft' ? 'Edit Draft ' : '') + trade.symbol} onPress={() => open(trade)}>
+    const headline = <Pressable accessibilityRole="button" accessibilityLabel={(trade.status === 'draft' ? 'Edit Draft ' : '') + trade.symbol} onPress={() => open(trade)}
+      accessibilityActions={closed ? [{ name: 'deleteTrade', label: 'Delete Trade Record' }] : undefined}
+      onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'deleteTrade') remove() }}>
       <Card tone={trade.status === 'idea' && readyConditions(trade) ? 'green' : undefined}>
         <View style={styles.justify}><View style={styles.inline}>
           <Text style={styles.heading}>{trade.symbol}</Text>
@@ -96,9 +106,7 @@ export default function Trades() {
         </View>}</View>
       </Card>
     </Pressable>
-    return trade.status === 'closed' ? headline :
-      <SwipeRow remove={() => confirm('Delete Trade?', 'This trade will be removed from your journal.', 'Delete',
-        () => void state.commit({ kind: 'deleteTrade', id: trade.id, expected: trade.status }))}>{headline}</SwipeRow>
+    return <SwipeRow remove={remove} framed={!closed} disabled={state.busy}>{headline}</SwipeRow>
   }
   return <SafeAreaView edges={['top', 'left', 'right']} style={styles.shell}>
     <FlatList ref={list} data={matching} renderItem={renderTrade} keyExtractor={trade => trade.id}

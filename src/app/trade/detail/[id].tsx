@@ -78,8 +78,16 @@ export default function TradeDetails() {
           trailing={<Tag tone={decimal(trade.pnl)?.lt(0) ? 'red' : 'green'}>{money(trade.pnl, trade.currency)}</Tag>} />
         <View style={styles.inline}><Copy>R Multiple</Copy><Tag>{trade.multiple === null ? 'NA' : (Number(trade.multiple) > 0 ? '+' : '') + trade.multiple + 'R'}</Tag></View>
       </Card>
-      <Card><Row title="Entry" detail={trade.filled ?? trade.entry} /><Row title="Exit" detail={trade.exit ?? 'NA'} />
-        <Row title="Lot Size" detail={trade.estimate?.lots ? trade.estimate.lots + ' lots' : 'NA'} /></Card>
+      <Card>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={styles.flex}><Row title="Entry" detail={trade.filled ?? trade.entry} /></View>
+          <View style={styles.flex}><Row title="Exit" detail={trade.exit ?? 'NA'} /></View>
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={styles.flex}><Row title="Lot Size" detail={trade.estimate?.lots ? trade.estimate.lots + ' lots' : 'NA'} /></View>
+          <View style={styles.flex}><Row title="Risk Amount" detail={money(trade.estimate?.risk, trade.currency)} /></View>
+        </View>
+      </Card>
       <Card><Row title="Conditions at Entry" onPress={() => openConditions(!conditionsOpen)} trailing={<Text style={styles.chevron}>{conditionsOpen ? '⌃' : '⌄'}</Text>} />
         {conditionsOpen && (trade.conditions.length ? conditionRows(trade.conditions) : <Copy>No conditions were recorded.</Copy>)}</Card>
       <Card><Row title="Trade Notes" onPress={() => openNotes(!notesOpen)} trailing={<Text style={styles.chevron}>{notesOpen ? '⌃' : '⌄'}</Text>} />

@@ -265,7 +265,12 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       await reload()
       throw saved.error
     }
-    await receive(userId, saved.data as JournalReceipt)
+    const receipt = saved.data as JournalReceipt
+    await receive(userId, receipt)
+    if (command.kind === 'deleteTrade' && receipt.previousScreenshot) {
+      // The receipt identifies the screenshot attached at deletion, including replacements from other devices.
+      await database.storage.from('trade-screenshots').remove([receipt.previousScreenshot]).catch(() => null)
+    }
   })
 
   const signIn = async (credential: AppleAuthentication.AppleAuthenticationCredential, nonce: string) => {

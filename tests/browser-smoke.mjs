@@ -24,7 +24,15 @@ const page = await browser.newPage({ viewport: { width: 393, height: 852 }, acce
 page.setDefaultTimeout(12000)
 const failures = []
 page.on('pageerror', error => failures.push(error.message))
-page.on('dialog', dialog => void dialog.accept())
+let dismissTradeDeletion = false
+const tradeDeletionPrompts = []
+page.on('dialog', dialog => {
+  if (dialog.message().startsWith('Delete Trade Record?')) {
+    tradeDeletionPrompts.push(dialog.message())
+    if (dismissTradeDeletion) return void dialog.dismiss()
+  }
+  void dialog.accept()
+})
 const text = name => page.getByText(name, { exact: true }).filter({ visible: true })
 const button = name => page.getByRole('button', { name, exact: true }).filter({ visible: true })
 const input = name => page.getByLabel(name, { exact: true })
@@ -235,6 +243,7 @@ async function verifyCloudRecovery() {
   await button('Apply').click()
   await button('GBP/JPY').click()
   await visible('Fixture 250')
+  await text('Risk Amount').locator('..').getByText('NA', { exact: true }).waitFor()
   await button('‹ Back').click()
   await button('1 Instruments').click()
   await button('Clear').click()
@@ -412,6 +421,9 @@ async function verifyLocalPreview() {
   await tap('A to Z')
   await button('Apply').click()
   await button('XAU/USD').click()
+  await visible('Risk Amount')
+  await page.getByText(/150\.00/).filter({ visible: true }).waitFor()
+  await page.screenshot({ path: 'dist/history-risk-proof.png' })
   await tap('Trade Notes')
   await visible('Exited, then reviewed "setup".')
   await tap('Conditions at Entry')
@@ -472,6 +484,45 @@ async function verifyLocalPreview() {
   await button('Log Out').click()
   await button('Open Local Preview').click()
   await page.getByText(/10,156\.00/).filter({ visible: true }).first().waitFor()
+  await tap('Trades')
+  await tap('History')
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const revealDelete = async () => {
+    const record = button('XAU/USD')
+    await record.scrollIntoViewIfNeeded()
+    const bounds = await record.boundingBox()
+    const y = bounds.y + bounds.height / 2
+    const start = bounds.x + bounds.width - 32
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start, y }] })
+    for (let step = 1; step <= 10; step++) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start - step * 15, y }] })
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await button('Delete').waitFor()
+  }
+  dismissTradeDeletion = true
+  await revealDelete()
+  assert.equal(tradeDeletionPrompts.length, 0)
+  await page.screenshot({ path: 'dist/history-swipe-delete-proof.png' })
+  await button('Delete').click()
+  assert.match(tradeDeletionPrompts[0], /Are you sure you want to delete this XAU\/USD trade record/)
+  await button('XAU/USD').waitFor()
+  dismissTradeDeletion = false
+  await revealDelete()
+  await button('Delete').click()
+  assert.equal(tradeDeletionPrompts.length, 2)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await touch.detach()
+  await visible('No closed trades')
+  await tap('Overview')
+  await page.getByText(/10,000\.00/).filter({ visible: true }).first().waitFor()
+  await visible('No closed trades in this period.')
+  await tap('Settings')
+  await tap('Export Trade History')
+  assert.equal(await button('Export CSV').isEnabled(), false)
+  await button('‹ Back').click()
+  console.log('History swipe exposed Delete, cancel kept the trade, and confirmation corrected the balance, chart and CSV.')
   await tap('Settings')
   await button('Delete Account').click()
   await button('Open Local Preview').click()
@@ -554,8 +605,57 @@ async function verifyWorkflowLimits() {
   await button('XAU/USD').click()
   assert.equal(await button('Close Trade').isEnabled(), true)
   await button('‹ Back').click()
-  await tap('Drafts')
-  await button('Edit Draft XAU/USD').click()
+  const editLimit = async limit => {
+    await tap('Settings')
+    await tap('Position Sizing')
+    await input('Max Losing Trades').fill(limit)
+    await button('Save Changes').click()
+  }
+  const openDraft = async () => {
+    await tap('Trades')
+    await tap('Drafts')
+    await button('Edit Draft XAU/USD').click()
+  }
+  const editDefaultRisk = async () => {
+    await tap('Overview')
+    await button('Edit').last().click()
+    await visible('Edit Default Risk')
+  }
+
+  await editLimit('6')
+  await openDraft()
+  await visible('A$120.00')
+  assert.equal(await warning(monthly).count(), 0)
+  assert.equal(await activate.isEnabled(), true)
+  await button('‹ Back').click()
+
+  await editDefaultRisk()
+  await input('Risk Percentage (%)').fill('5.01')
+  assert.equal(await button('Save Changes').isEnabled(), false)
+  await input('Risk Percentage (%)').fill('2.5')
+  await visible('A$250.00')
+  await button('Save Changes').click()
+  await openDraft()
+  await visible('A$200.00')
+  await button('‹ Back').click()
+
+  await editDefaultRisk()
+  await tap('Fixed Amount')
+  await input('Fixed Amount').fill('500.01')
+  assert.equal(await button('Save Changes').isEnabled(), false)
+  await input('Fixed Amount').fill('190')
+  await visible('A$190.00')
+  await button('Save Changes').click()
+  await openDraft()
+  await visible('A$152.00')
+  await button('‹ Back').click()
+  await editDefaultRisk()
+  await tap('Percentage')
+  await input('Risk Percentage (%)').fill('1.5')
+  await button('Save Changes').click()
+
+  await editLimit('5')
+  await openDraft()
   await warning(monthly).waitFor()
   await visible('A$120.00')
   assert.equal(await activate.isEnabled(), false)
@@ -570,7 +670,7 @@ async function verifyWorkflowLimits() {
   assert.equal(await input('Stop Loss').inputValue(), '2305')
   await activate.click()
   await button('Idea (2)').waitFor()
-  console.log('Capacity and monthly warnings guarded the correct actions. The open draft unlocked and recalculated risk at Sydney month rollover.')
+  console.log('Saving a new monthly limit updated the workflow. Percentage and fixed risk updated the draft amount after the loss multiplier, and both rejected inputs above 5%. The draft unlocked and recalculated at Sydney month rollover.')
 }
 
 async function verifyPerformanceOverview() {
