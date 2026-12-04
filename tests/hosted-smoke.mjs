@@ -50,9 +50,15 @@ try {
   await run(client, { kind: 'account', patch: { balance: '10000', monthlyLimit: 1 } })
   const strategy = { id: randomUUID(), name: 'Cloud Gold Setup', icon: 'candles', risk: null,
     conditions: [{ id: randomUUID(), title: 'Market Structure', type: 'single', options: ['Uptrend', 'Reversal'], required: true }] }
+  const emptyStrategy = { ...strategy, conditions: [] }
+  const saveEmptyStrategy = () => client.rpc('journal_command', { command: { kind: 'strategy', strategy: emptyStrategy } })
+  assert.match((await saveEmptyStrategy()).error?.message ?? '', /Add at least one condition/)
+  assert.equal(await readOne(client, 'journal_strategies', strategy.id), undefined)
   const market = { id: randomUUID(), name: 'Gold', symbol: 'XAU/USD', strategyIds: [strategy.id] }
   await run(client, { kind: 'strategy', strategy: { ...strategy, name: 'Initial Gold Setup' } })
   await run(client, { kind: 'strategy', strategy })
+  assert.match((await saveEmptyStrategy()).error?.message ?? '', /Add at least one condition/)
+  assert.deepEqual((await readOne(client, 'journal_strategies', strategy.id)).conditions, strategy.conditions)
   await run(client, { kind: 'market', market })
   await run(client, { kind: 'market', market: { ...market, name: 'Gold Review' } })
   const savedMarket = await readOne(client, 'journal_markets', market.id)

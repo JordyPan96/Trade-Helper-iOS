@@ -4,6 +4,8 @@ import { stages, type Account, type Journal, type Rate, type Strategy, type Trad
 const D = Decimal.clone({ precision: 30, rounding: Decimal.ROUND_HALF_UP })
 const numberPattern = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
 
+export const strategyConditionRequired = 'Add at least one condition to save this strategy.'
+
 export function decimal(value: string | null | undefined) {
   const cleaned = value?.trim()
   return cleaned && /^[\d.\-]{1,36}$/.test(cleaned) && numberPattern.test(cleaned) ? new D(cleaned) : null

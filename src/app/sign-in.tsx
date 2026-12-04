@@ -1,12 +1,20 @@
 import { Redirect } from 'expo-router'
 import * as Apple from 'expo-apple-authentication'
 import * as Crypto from 'expo-crypto'
-import { Platform, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { previewAvailable, useJournal } from '@/data/useJournal'
-import { Button, Card, Copy, Screen, confirm } from '@/ui/primitives'
+import { Button, Card, Copy, Screen, ScreenHeading, confirm, styles } from '@/ui/primitives'
+import { colors } from '@/ui/theme'
+
+const welcomeArt = require('../../assets/welcome-trade-journal.png')
+const pageWidth = 520
+const sidePadding = 22
 
 export default function SignIn() {
   const state = useJournal()
+  const { width, height } = useWindowDimensions()
+  const artHeight = Math.min((Math.min(width, pageWidth) - sidePadding * 2) / 1.15, height * 0.48)
   if (state.journal) return <Redirect href="/" />
   if (state.deletionPending) return <Screen title="Account Deletion Pending">
     <Copy>Your deletion request was saved. Try again to finish removing your account and journal.</Copy>
@@ -28,23 +36,39 @@ export default function SignIn() {
       Alert.alert('Could not sign in', 'Please try signing in with Apple again.')
     }
   }
-  return <Screen title="Trade Helper">
-    <View style={{ marginTop: 36, gap: 18 }}>
-      {state.deletionComplete === null ?
-        <Copy>Record your setups, manage risk and review your trading performance.</Copy> :
-        <Card tone="green">
-          <Copy muted={false}>Your account and journal were deleted.</Copy>
-          {!state.deletionComplete && <Copy>If Trade Helper is listed under Settings → your name → Sign in with Apple, select it and tap Delete to remove the Apple connection.</Copy>}
-        </Card>}
-      <Card>
+  return <SafeAreaView style={styles.shell}>
+    <ScrollView contentContainerStyle={welcomeStyles.page}>
+      <View style={welcomeStyles.intro}>
+        <ScreenHeading title="Trade Helper" />
+        {state.deletionComplete === null ?
+          <Text style={welcomeStyles.description}>Record your setups, manage risk and review your trading performance.</Text> :
+          <Card tone="green">
+            <Copy muted={false}>Your account and journal were deleted.</Copy>
+            {!state.deletionComplete && <Copy>If Trade Helper is listed under Settings → your name → Sign in with Apple, select it and tap Delete to remove the Apple connection.</Copy>}
+          </Card>}
+      </View>
+      <View style={welcomeStyles.hero}>
+        {state.deletionComplete === null && <Image source={welcomeArt} testID="welcome-art" accessible={false}
+          resizeMode="contain" style={{ width: '100%', height: artHeight }} />}
+      </View>
+      <View style={welcomeStyles.actions}>
         {state.setup && Platform.OS === 'ios' ?
           <Apple.AppleAuthenticationButton buttonType={Apple.AppleAuthenticationButtonType.SIGN_IN}
             buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK} cornerRadius={10} onPress={() => { if (!state.busy) void apple() }}
-            style={{ width: '100%', height: 48 }} /> :
+            style={welcomeStyles.appleButton} /> :
           <Copy>Sign in with Apple is available in a configured iPhone build.</Copy>}
         {state.session && <Button title="Retry Loading Journal" tone="secondary" onPress={() => void state.reload()} loading={state.loading} />}
         {previewAvailable && <Button title="Open Local Preview" onPress={state.startPreview} />}
-      </Card>
-    </View>
-  </Screen>
+      </View>
+    </ScrollView>
+  </SafeAreaView>
 }
+
+const welcomeStyles = StyleSheet.create({
+  page: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: pageWidth, paddingHorizontal: sidePadding, paddingTop: 36, paddingBottom: 24, gap: 20 },
+  intro: { gap: 8 },
+  description: { color: colors.muted, fontSize: 16, lineHeight: 24 },
+  hero: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  actions: { gap: 12 },
+  appleButton: { width: '100%', height: 52 },
+})

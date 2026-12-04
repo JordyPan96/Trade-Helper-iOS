@@ -4,7 +4,7 @@ import { Switch, View } from 'react-native'
 import { id, useJournal } from '@/data/useJournal'
 import { conditionTypes, icons } from '@/domain/catalog'
 import { useCachedRate, RiskConversionStatus, RiskFields } from '@/ui/RiskFields'
-import { validRisk } from '@/domain/rules'
+import { strategyConditionRequired, validRisk } from '@/domain/rules'
 import type { Condition, Strategy } from '@/domain/types'
 import { Button, Card, Copy, Field, Group, Pick, Row, Screen, Sheet, styles, confirm } from '@/ui/primitives'
 
@@ -25,8 +25,11 @@ export default function StrategyEditor() {
   const account = state.journal.account
   const assignToMarket = routeId === 'new' ? marketId : undefined
   const market = state.journal.markets.find(item => item.id === assignToMarket)
+  const hasConditions = form.conditions.length > 0
+  const canSave = !!form.name.trim() && hasConditions && (!assignToMarket || !!market)
   const patch = (value: Partial<Strategy>) => setForm(form => ({ ...form, ...value }))
   const save = async () => {
+    if (!canSave) return
     if (form.risk && !validRisk(form.risk, account, fx.rate)) { setDetail('Enter a risk within 5% of your account balance.'); return }
     if (await state.commit({ kind: 'strategy', strategy: { ...form, name: form.name.trim() }, assignToMarket })) router.back()
   }
@@ -64,6 +67,7 @@ export default function StrategyEditor() {
         </View>
       </Card>)}
       <Button title="+ Add Condition" tone="secondary" disabled={form.conditions.length >= 15} onPress={() => open(newCondition())} />
+      {!hasConditions && <Copy>{strategyConditionRequired}</Copy>}
     </Group>
     <Group title="Override Risk"><Card>
       <Row title="Override Risk" detail={form.risk ? 'Applies to this strategy' : 'Toggle on to override default risk'}
@@ -73,7 +77,7 @@ export default function StrategyEditor() {
       {form.risk?.mode === 'fixed' && form.risk.currency && form.risk.currency !== account.currency && <RiskConversionStatus lookup={fx} />}
     </Card></Group>
     {!!detail && !draft && <Copy>{detail}</Copy>}
-    <Button title="Save Strategy" onPress={() => void save()} loading={state.busy} disabled={!form.name.trim() || !!(assignToMarket && !market)} />
+    <Button title="Save Strategy" onPress={() => void save()} loading={state.busy} disabled={!canSave} />
     {existing && <Button title="Delete Strategy" tone="danger" onPress={() => confirm('Delete Strategy?', 'Existing trades keep their saved details.', 'Delete',
       () => { void state.commit({ kind: 'deleteStrategy', id: existing.id }).then(ok => { if (ok) router.back() }) })} />}
     {draft && <Sheet title={form.conditions.some(item => item.id === draft.id) ? 'Edit Condition' : 'Add Condition'} onClose={() => { setDetail(''); setDraft(null) }}

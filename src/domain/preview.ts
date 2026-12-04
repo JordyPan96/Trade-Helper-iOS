@@ -1,4 +1,4 @@
-import { capacity, dateFilter, decimal, readyConditions, sizing, validateTrade, validRisk } from './rules'
+import { capacity, dateFilter, decimal, readyConditions, sizing, strategyConditionRequired, validateTrade, validRisk } from './rules'
 import { initialAccount, stages, type Command, type Journal, type Rate, type Trade } from './types'
 
 export const previewRates: Record<string, Rate> = {
@@ -39,6 +39,7 @@ export function applyPreview(current: PreviewJournal, command: Command, now = ne
     }
     case 'strategy': {
       const strategy = command.strategy
+      if (strategy.conditions.length === 0) throw new Error(strategyConditionRequired)
       const exists = state.strategies.some(item => item.id === strategy.id)
       if (!exists && state.strategies.length >= 50) throw new Error('Strategy limit reached (50/50).')
       if (!strategy.name.trim() || strategy.conditions.length > 15 || (strategy.risk && !validRisk(strategy.risk, state.account, previewRates[(strategy.risk.currency ?? state.account.currency) + ':' + state.account.currency]))) throw new Error('Check your strategy settings.')

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
 import { refreshUsdRates } from '../supabase/functions/refresh-fx/rates'
-import type { Command, JournalReceipt, Trade, TradeInput } from '../src/domain/types'
+import type { Command, JournalReceipt, Strategy, Trade, TradeInput } from '../src/domain/types'
 
 test('Postgres migrations enforce ownership, ordered trades, rate fallback and exactly-once close', async () => {
   const db = await PGlite.create()
@@ -60,6 +60,9 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     const cid = randomUUID()
     const id = randomUUID()
     await db.query('insert into auth.users values ($1),($2)', [owner, other])
+    const legacyStrategy = { id: randomUUID(), name: 'Legacy setup', icon: 'layers', conditions: [], risk: null }
+    await db.query('insert into public.journal_strategies values($1,$2,$3)', [owner, legacyStrategy.id, legacyStrategy])
+    await db.exec(await readFile(new URL('../supabase/migrations/202612040003_require_strategy_condition.sql', import.meta.url), 'utf8'))
     const rateHistory = [
       { base: 'USD', quote: 'AUD', date: '2026-03-28', rate: 1.45 },
       { base: 'USD', quote: 'JPY', date: '2026-03-29', rate: 150 },
@@ -102,12 +105,28 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     await assert.rejects(cmd({ kind: 'account', patch: { risk: { mode: 'fixed', value: '400', currency: 'USD' } } }), /within 5%/)
     assert.equal(await revision(), beforeRejectedRisk)
     await cmd({ kind: 'account', patch: { risk: { mode: 'percentage', value: '1.5' } } })
-    await cmd({ kind: 'strategy', strategy: { id: sid, name: 'Gold Setup', icon: 'candles', risk: null, conditions: [
+    const gold: Strategy = { id: sid, name: 'Gold Setup', icon: 'candles', risk: null, conditions: [
       { id: cid, title: 'Confirmed trend', type: 'boolean', required: true, options: [] },
-    ] } })
+    ] }
+    const { conditions } = gold
+    const emptyStrategy = { ...gold, conditions: [] }
+    const beforeEmptyStrategy = await revision()
+    const missingCondition = /Add at least one condition/
+    assert.equal((await db.query('select id from public.journal_strategies where id=$1', [legacyStrategy.id])).rows.length, 1)
+    await assert.rejects(cmd({ kind: 'strategy', strategy: emptyStrategy }), missingCondition)
+    await assert.rejects(cmd({ kind: 'strategy', strategy: legacyStrategy }), missingCondition)
+    assert.equal(await revision(), beforeEmptyStrategy)
+    await cmd({ kind: 'strategy', strategy: { ...legacyStrategy, conditions } })
+    await cmd({ kind: 'deleteStrategy', id: legacyStrategy.id })
+    await cmd({ kind: 'strategy', strategy: gold })
+    const beforeEmptyEdit = await revision()
+    await assert.rejects(cmd({ kind: 'strategy', strategy: { ...emptyStrategy, name: 'Rejected edit' } }), missingCondition)
+    assert.equal(await revision(), beforeEmptyEdit)
+    assert.equal((await db.query<{ data: { name: string } }>('select data from public.journal_strategies where id=$1', [sid])).rows[0].data.name, gold.name)
     await cmd({ kind: 'market', market: { id: mid, name: 'Gold', symbol: 'XAU/USD', quote: 'JPY', units: '999', step: null, minimum: null, pip: null, strategyIds: [sid] } })
-    const linked = { id: randomUUID(), name: 'Linked from trade', icon: 'layers', conditions: [], risk: null }
+    const linked = { id: randomUUID(), name: 'Linked from trade', icon: 'layers', conditions, risk: null }
     const link = { kind: 'strategy', strategy: linked, assignToMarket: mid } as const
+    await assert.rejects(cmd({ ...link, strategy: { ...linked, conditions: [] } }), missingCondition)
     const linkedReceipt = await cmd(link)
     assert.equal(linkedReceipt.revision, linkedReceipt.previousRevision + 1)
     assert.ok(linkedReceipt.strategies?.some(item => item.id === linked.id))
@@ -214,8 +233,8 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
     await db.exec('reset role')
     await db.query(`
       insert into public.journal_strategies(owner,id,data)
-      select $1, gen_random_uuid(), jsonb_build_object('name','Fixture ' || n) from generate_series(1,49) n;
-    `, [owner])
+      select $1, gen_random_uuid(), jsonb_build_object('name','Fixture ' || n, 'conditions', $2::jsonb) from generate_series(1,49) n;
+    `, [owner, JSON.stringify(conditions)])
     await db.query(`
       insert into public.journal_markets(owner,id,data)
       select $1, gen_random_uuid(), jsonb_build_object('symbol','FIX' || n) from generate_series(1,49) n;
@@ -225,7 +244,7 @@ test('Postgres migrations enforce ownership, ordered trades, rate fallback and e
       select $1, gen_random_uuid(), 'idea', '{}'::jsonb from generate_series(1,50);
     `, [owner])
     await asUser(owner)
-    const editedStrategy = { id: sid, name: 'Edited Gold Setup', icon: 'trend', risk: null, conditions: [] }
+    const editedStrategy = { ...gold, name: 'Edited Gold Setup', icon: 'trend' }
     const editedMarket = { id: mid, name: 'Gold edited', symbol: 'XAU/USD', quote: 'USD', units: '100', step: null, minimum: null, pip: null, strategyIds: [sid] }
     await cmd({ kind: 'strategy', strategy: editedStrategy })
     await cmd({ kind: 'market', market: editedMarket })
