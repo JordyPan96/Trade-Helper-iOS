@@ -67,12 +67,12 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-  ios-testflight: &iosDistribution
+  ios-testflight:
     name: Trade Helper TestFlight Internal Testing
     instance_type: mac_mini_m2
-    integrations:
+    integrations: &distributionIntegration
       app_store_connect: trade_helper_apple
-    environment:
+    environment: &distributionEnvironment
       node: "22"
       xcode: "27.2"
       cocoapods: default
@@ -136,19 +136,21 @@ workflows:
         script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
       - name: Check the signed package
         script: python3 scripts/verify-ios-ipa.py
-    artifacts:
+    artifacts: &distributionArtifacts
       - build/ios/ipa/*.ipa
       - build/ios-launch/launch.png
       - build/ios-launch/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
-    publishing:
+    publishing: &distributionPublishing
       app_store_connect:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
   ios-app-store:
-    <<: *iosDistribution
     name: Trade Helper App Store Candidate
+    instance_type: mac_mini_m2
+    integrations: *distributionIntegration
+    environment: *distributionEnvironment
     scripts:
       - name: Check release configuration and backend
         script: node scripts/check-ios-environment.mjs --testflight
@@ -161,3 +163,5 @@ workflows:
       - *buildDistributionIpa
       - name: Check the App Store package
         script: python3 scripts/verify-ios-ipa.py --app-store
+    artifacts: *distributionArtifacts
+    publishing: *distributionPublishing
