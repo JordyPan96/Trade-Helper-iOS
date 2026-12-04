@@ -17,7 +17,8 @@ const header = b64({ alg: 'ES256', kid: APP_STORE_CONNECT_KEY_IDENTIFIER, typ: '
 const payload = b64({ aud: 'appstoreconnect-v1', iss: APP_STORE_CONNECT_ISSUER_ID, iat: now, exp: now + 120 })
 const unsigned = `${header}.${payload}`
 const key = APP_STORE_CONNECT_PRIVATE_KEY.includes('BEGIN PRIVATE KEY')
-  ? APP_STORE_CONNECT_PRIVATE_KEY.replaceAll('\\n', '\n') : readFileSync(APP_STORE_CONNECT_PRIVATE_KEY)
+  ? APP_STORE_CONNECT_PRIVATE_KEY.replaceAll('\\n', '\n')
+  : readFileSync(APP_STORE_CONNECT_PRIVATE_KEY.replace(/^@file:/, ''))
 const signature = sign('sha256', Buffer.from(unsigned), { key: createPrivateKey(key), dsaEncoding: 'ieee-p1363' })
 const authorization = `Bearer ${unsigned}.${signature.toString('base64url')}`
 
