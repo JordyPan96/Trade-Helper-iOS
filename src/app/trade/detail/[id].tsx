@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { useJournal } from '@/data/useJournal'
 import { capacity, decimal, localDay, money, readyConditions } from '@/domain/rules'
 import type { ConditionValue, Stage } from '@/domain/types'
-import { Button, Card, Copy, Field, Group, Row, Screen, Sheet, Tag, Warning, confirm, styles } from '@/ui/primitives'
+import { Button, Card, Copy, DetailPair, Field, Group, Row, Screen, Sheet, Tag, Warning, confirm, styles } from '@/ui/primitives'
 import { WorkflowStages } from '@/ui/WorkflowStages'
 import { useMonthReset } from '@/ui/useMonthReset'
 
@@ -42,6 +42,8 @@ export default function TradeDetails() {
   const changedFill = !decimal(filled)?.eq(decimal(savedFill) ?? 0)
   const closed = trade.status === 'closed'
   const inTrade = trade.status === 'in_trade'
+  const lotSize = trade.estimate?.lots ? trade.estimate.lots + ' lots' : 'NA'
+  const riskAmount = money(trade.estimate?.risk, trade.currency)
   const limits = capacity(state.journal)
   const requiredReady = trade.status !== 'idea' || readyConditions(trade)
   const canAdvance = !limits.monthlyReached && requiredReady
@@ -79,14 +81,8 @@ export default function TradeDetails() {
         <View style={styles.inline}><Copy>R Multiple</Copy><Tag>{trade.multiple === null ? 'NA' : (Number(trade.multiple) > 0 ? '+' : '') + trade.multiple + 'R'}</Tag></View>
       </Card>
       <Card>
-        <View style={{ flexDirection: 'row' }}>
-          <View style={styles.flex}><Row title="Entry" detail={trade.filled ?? trade.entry} /></View>
-          <View style={styles.flex}><Row title="Exit" detail={trade.exit ?? 'NA'} /></View>
-        </View>
-        <View style={{ flexDirection: 'row' }}>
-          <View style={styles.flex}><Row title="Lot Size" detail={trade.estimate?.lots ? trade.estimate.lots + ' lots' : 'NA'} /></View>
-          <View style={styles.flex}><Row title="Risk Amount" detail={money(trade.estimate?.risk, trade.currency)} /></View>
-        </View>
+        <DetailPair left={{ title: 'Entry', detail: savedFill }} right={{ title: 'Exit', detail: trade.exit ?? 'NA' }} />
+        <DetailPair left={{ title: 'Lot Size', detail: lotSize }} right={{ title: 'Risk Amount', detail: riskAmount }} />
       </Card>
       <Card><Row title="Conditions at Entry" onPress={() => openConditions(!conditionsOpen)} trailing={<Text style={styles.chevron}>{conditionsOpen ? '⌃' : '⌄'}</Text>} />
         {conditionsOpen && (trade.conditions.length ? conditionRows(trade.conditions) : <Copy>No conditions were recorded.</Copy>)}</Card>
@@ -117,13 +113,14 @@ export default function TradeDetails() {
         {optional.length > 0 && <Group title="Optional">{conditionRows(optional)}</Group>}
       </>}
       {trade.status === 'order_placed' && <Group title="Order Details"><Card>
-        <Row title="Planned Lot Size" detail={trade.estimate?.lots ? trade.estimate.lots + ' lots' : 'NA'} />
-        <Row title="Planned Risk Amount" detail={money(trade.estimate?.risk, trade.currency)} />
+        <Row title="Planned Lot Size" detail={lotSize} />
+        <Row title="Planned Risk Amount" detail={riskAmount} />
         <Copy>Awaiting Fill</Copy>
       </Card></Group>}
       {inTrade && <Group title="Position Details"><Card>
         <Field title="Filled Entry" keyboardType="decimal-pad" value={filled} onChangeText={setEditedFill} editable={!state.busy} />
-        <Row title="Stop Loss" detail={trade.stop} /><Row title="Take Profit" detail={trade.target || 'NA'} />
+        <DetailPair left={{ title: 'Stop Loss', detail: trade.stop }} right={{ title: 'Risk Amount', detail: riskAmount }} />
+        <DetailPair left={{ title: 'Take Profit', detail: trade.target || 'NA' }} right={{ title: 'Lot Size', detail: lotSize }} />
         <Button title="Save Changes" tone="secondary" disabled={!decimal(filled)?.gt(0) || !changedFill || state.busy}
           onPress={() => void saveFill()} />
         {changedFill && <Button title="Discard Changes" tone="quiet" small disabled={state.busy} onPress={() => setEditedFill(null)} />}

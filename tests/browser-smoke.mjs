@@ -38,6 +38,18 @@ const button = name => page.getByRole('button', { name, exact: true }).filter({ 
 const input = name => page.getByLabel(name, { exact: true })
 const tap = name => text(name).last().click()
 const visible = async name => text(name).first().waitFor()
+const detail = (title, value) => text(title).locator('..').getByText(value, { exact: true })
+
+async function verifyDetailPair(left, leftValue, right, rightValue) {
+  const fields = [detail(left, leftValue), detail(right, rightValue)]
+  for (const field of fields) await field.waitFor()
+  const [first, second] = await Promise.all(fields.map(field => field.boundingBox()))
+  const width = page.viewportSize().width
+  assert.ok(first.x > 0 && second.x > first.x + first.width)
+  assert.ok(second.x + second.width < width)
+  assert.ok(Math.abs(second.y - first.y) < 2)
+}
+
 async function verifyCloudRecovery() {
   const account = {
     currency: 'AUD', balance: '10000', timezone: 'Australia/Sydney', risk: { mode: 'percentage', value: '1.5' },
@@ -274,6 +286,8 @@ async function verifyCloudRecovery() {
   await page.getByRole('button', { name: /In Trade/ }).filter({ visible: true }).first().click()
   await button('XAU/USD').click()
   const filledEntry = input('Filled Entry')
+  await detail('Risk Amount', 'NA').waitFor()
+  await detail('Lot Size', 'NA').waitFor()
   assert.equal(await filledEntry.inputValue(), '2310')
   await filledEntry.fill('2309')
   assert.equal(await button('Close Trade').isEnabled(), false)
@@ -407,18 +421,35 @@ async function verifyLocalPreview() {
   await button('Conditions Met (0)').waitFor()
   await button('Order Placed (1)').waitFor()
   await button('XAU/USD').click()
+  await detail('Planned Risk Amount', 'A$150.00').waitFor()
+  await detail('Planned Lot Size', '0.19 lots').waitFor()
   await button('Mark In Trade').click()
   await input('In Trade, Current').waitFor()
   await button('‹ Back').click()
   await button('Order Placed (0)').waitFor()
   await button('In Trade (1)').waitFor()
   await button('XAU/USD').click()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await verifyDetailPair('Stop Loss', '2305', 'Risk Amount', 'A$150.00')
+  await verifyDetailPair('Take Profit', '2320', 'Lot Size', '0.19 lots')
+  assert.equal(await input('Risk Amount').count(), 0)
+  assert.equal(await input('Lot Size').count(), 0)
+  await input('Filled Entry').fill('2311')
+  assert.equal(await button('Close Trade').isEnabled(), false)
+  await detail('Risk Amount', 'A$150.00').waitFor()
+  await detail('Lot Size', '0.19 lots').waitFor()
+  await button('Discard Changes').click()
+  await page.screenshot({ path: 'dist/position-details-proof.png' })
   await button('Close Trade').click()
+  await verifyDetailPair('Filled Entry', '2310', 'Stop Loss', '2305')
+  await page.screenshot({ path: 'dist/close-trade-summary-proof.png' })
+  await page.setViewportSize({ width: 393, height: 852 })
   await input('Exit Price').fill('2318')
   await input('Net P&L (AUD)').fill('156')
   await input('Trade Notes').fill('Exited, then reviewed "setup".')
   await button('Confirm Close Trade').click()
   await page.getByText(/156\.00/).filter({ visible: true }).first().waitFor()
+  console.log('At 320 px, In Trade and Close Trade keep both columns on screen. Saved risk and lot size carry forward and a filled-entry edit still requires saving or discarding.')
   await page.screenshot({ path: 'dist/history-proof.png' })
   const closeDay = (await button('XAU/USD').innerText()).match(/\b\d{4}-\d{2}-\d{2}\b/)[0]
   await button('Date Range').click()

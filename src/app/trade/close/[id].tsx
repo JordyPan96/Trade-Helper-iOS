@@ -4,7 +4,7 @@ import { Platform, View } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useJournal } from '@/data/useJournal'
 import { decimal, money } from '@/domain/rules'
-import { Button, Card, Copy, Field, Group, Row, Screen, Tag, confirm, styles } from '@/ui/primitives'
+import { Button, Card, Copy, DetailPair, Field, Group, Row, Screen, Tag, confirm, styles } from '@/ui/primitives'
 
 export default function CloseTrade() {
   const state = useJournal()
@@ -39,7 +39,9 @@ export default function CloseTrade() {
   }
   return <Screen title="Close Trade" back={() => router.back()}>
     <View style={styles.inline}><Tag>{trade.symbol}</Tag><Tag>{trade.strategyName}</Tag></View>
-    <Card tone="soft"><View style={styles.justify}><Row title="Filled Entry" detail={trade.filled ?? trade.entry} /><Row title="Stop Loss" detail={trade.stop} /></View></Card>
+    <Card tone="soft">
+      <DetailPair left={{ title: 'Filled Entry', detail: trade.filled ?? trade.entry }} right={{ title: 'Stop Loss', detail: trade.stop }} />
+    </Card>
     <Group title="Close Details">
       <Field title="Exit Price" required keyboardType="decimal-pad" value={exit} onChangeText={setExit} />
       {Platform.OS === 'web' ? <Field title="Closed At" required value={closeAt} onChangeText={setCloseAt} autoCapitalize="none" /> :

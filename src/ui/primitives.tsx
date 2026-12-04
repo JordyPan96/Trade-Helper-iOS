@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker'
@@ -72,6 +72,17 @@ export function Row({ title, detail, onPress, trailing, accessibilityLabel }: {
     ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={styles.row}>{inside}</Pressable>
     : <View style={styles.row}>{inside}</View>
 }
+type Detail = { title: string; detail: string }
+
+export function DetailPair({ left, right }: { left: Detail; right: Detail }) {
+  const { fontScale } = useWindowDimensions()
+  const stacked = fontScale >= 1.4
+  return <View style={stacked ? undefined : styles.detailPair}>
+    <View style={stacked ? undefined : styles.detailCell}><Row {...left} /></View>
+    <View style={stacked ? undefined : styles.detailCell}><Row {...right} /></View>
+  </View>
+}
+
 export function Field({ title, required, ...input }: TextInputProps & { title: string; required?: boolean }) {
   return <View style={{ gap: 6 }}>
     <Text style={styles.label}>{title}{required && <Text style={{ color: c.red }}> *</Text>}</Text>
@@ -200,6 +211,8 @@ export const styles = StyleSheet.create({
   card: { padding: 14, gap: 10, borderRadius: 15, backgroundColor: c.paper, borderWidth: 1, borderColor: c.border },
   label: { color: c.ink, fontSize: 14, fontWeight: '700' },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 11 },
+  detailPair: { flexDirection: 'row', gap: 8 },
+  detailCell: { flex: 1, minWidth: 0 },
   rowTitle: { color: c.ink, fontSize: 16, fontWeight: '600' },
   copy: { color: c.muted, fontSize: 14, lineHeight: 20 },
   input: { minHeight: 44, backgroundColor: '#F7F9FD', color: c.ink, borderWidth: 1, borderColor: c.border, borderRadius: 10,
