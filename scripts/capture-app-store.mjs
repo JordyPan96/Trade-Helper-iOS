@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process'
 const { APP_STORE_APPLE_ID, APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID,
   APP_STORE_CONNECT_PRIVATE_KEY, TRADE_HELPER_BUNDLE_ID } = process.env
 const [device, out] = process.argv.slice(2)
+const verify = device === '--verify'
 if (!APP_STORE_APPLE_ID || !APP_STORE_CONNECT_KEY_IDENTIFIER || !APP_STORE_CONNECT_ISSUER_ID ||
-    !APP_STORE_CONNECT_PRIVATE_KEY || !TRADE_HELPER_BUNDLE_ID || !device || !out) {
+    !APP_STORE_CONNECT_PRIVATE_KEY || !TRADE_HELPER_BUNDLE_ID || !device || (!verify && !out)) {
   throw new Error('Run from the Codemagic screenshot workflow with the App Store Connect integration enabled.')
 }
 
@@ -33,6 +34,10 @@ const version = (await read(`apps/${APP_STORE_APPLE_ID}/appStoreVersions?filter[
 if (!version) throw new Error('An editable iOS version with a configured review account is required.')
 const { demoAccountName, demoAccountPassword } = (await read(`appStoreVersions/${version.id}/appStoreReviewDetail`))?.attributes ?? {}
 if (!demoAccountName || !demoAccountPassword) throw new Error('The review account must be saved before screenshot capture.')
+if (verify) {
+  console.log('The App Store Connect integration can read the configured review account.')
+  process.exit(0)
+}
 
 const driverEnv = Object.fromEntries(['PATH', 'HOME', 'USER', 'JAVA_HOME', 'DEVELOPER_DIR', 'TMPDIR', 'LANG']
   .filter(name => name in process.env).map(name => [name, process.env[name]]))

@@ -1,6 +1,6 @@
 # Trade Helper iOS 首版开发计划
 
-1.0.0（Build 6）已完成一轮 TestFlight 真机内测，用户反馈暂未发现问题。App Store Connect 已选中全球 175 个国家或地区，澳大利亚用作定价基准。首版免费，评级 18+，审核通过后手动发布。公开支持页、隐私政策与 App Privacy 标签已配置。正式签名构建、原生商店截图、审核访问及 Apple 授权撤销仍待完成。界面使用英文。见[最新版效果图](design/current-ui/README.md)与[上架前检查](APP_STORE_REVIEW.md)。
+1.0.0（Build 6）已完成一轮 TestFlight 真机内测，用户反馈暂未发现问题。正式版 1.0.0（Build 7）已关联 App Store Connect 审核草稿。已选中全球 175 个国家或地区，澳大利亚用作定价基准。首版免费，评级 18+，审核通过后手动发布。公开支持页、隐私政策、App Privacy 标签及审核演示账户已配置。原生商店截图、内容权利及适用地区的合规待完成，Apple 授权撤销还需真机验证。界面使用英文。见[最新版效果图](design/current-ui/README.md)与[上架前检查](APP_STORE_REVIEW.md)。
 
 ## 1. 首版目标
 

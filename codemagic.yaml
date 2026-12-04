@@ -133,7 +133,7 @@ workflows:
             screenshots="$CM_BUILD_DIR/build/store-screenshots"
             mkdir -p "$screenshots"
             xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
-              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
             node scripts/capture-app-store.mjs "$device" "$screenshots"
           fi
       - name: Use distribution signing profiles
@@ -190,8 +190,10 @@ workflows:
       - name: Install the iOS UI test driver
         script: |
           set -euo pipefail
-          env -i HOME="$HOME" PATH="$PATH" bash -c 'curl --fail --silent --show-error --location https://get.maestro.mobile.dev | bash'
+          env -i HOME="$HOME" PATH="$PATH" bash -o pipefail -c 'curl --fail --silent --show-error --location https://get.maestro.mobile.dev | bash'
           printf 'PATH=%s/.maestro/bin:%s\n' "$HOME" "$PATH" >> "$CM_ENV"
+      - name: Verify access to the review account
+        script: node scripts/capture-app-store.mjs --verify
       - *prepare
       - *smokeReleaseLaunch
     artifacts:

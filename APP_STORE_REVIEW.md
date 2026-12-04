@@ -1,29 +1,38 @@
 # Trade Helper 上架前检查
 
-2026-12-04（悉尼）。核对基准为应用源码 `d23c19e` 与已分发的 iOS 1.0.0（Build 6）。用户完成这一轮内测后反馈暂未发现问题。商店版本处于 **Prepare for Submission**，仍有提交前阻塞项。
+2026-12-04（悉尼）。用户完成 iOS 1.0.0（Build 6）TestFlight 真机内测后反馈暂未发现问题。正式版 1.0.0（Build 7）已上传并关联 App Store Connect 草稿。商店版本处于 **Prepare for Submission**。
 
 ## 已核对的版本与环境
 
 | 检查 | 结果 |
 |---|---|
-| GitHub 和 Codemagic | 审计开始时，本地应用源码与 GitHub `main` 同为 `d23c19e`。Codemagic 以该提交签名并上传 Build 6，TestFlight 内测组显示 `Testing`。审核记录和图册更新独立于这份应用二进制版本。 |
-| 签名 IPA | 包内版本 1.0.0（6），iOS 27.2 SDK，最低 iOS 16.4，设备类型为 iPhone。欢迎插画与项目文件字节一致。相册用途文案对应交易截图，包内没有相机或麦克风权限用途键。解析到主应用及 SDK 的隐私清单，清单中的跟踪标记为 false。正式构建仍须复核隐私清单与 App Privacy 填报。 |
+| GitHub 和 Codemagic | Build 6 对应 `d23c19e`，留在 TestFlight 内测。正式版 Build 7 对应 `f826827`，使用常规 App Store Connect 导出，已关联正式草稿并分发到现有 TestFlight 内测组。后续提交只增加截图采集、验证及发行记录。 [Build 7 构建日志](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b1267b62a25a1c71c7d90d2) |
+| 签名 IPA | 正式版包为 1.0.0（7），iOS 27.2 SDK，最低 iOS 16.4，设备类型为 iPhone。CI 校验 Bundle ID、构建号、签名的 Apple 登录权限和与 App Privacy 对应的主应用隐私清单。Apple 回报上传成功。 |
 | Supabase | 本地与远端共 10 个迁移版本一致。部署的 `apple-account` 和 `refresh-fx` 源文件逐一与仓库比对一致。Apple Provider 已启用，匿名同步被拒，截图桶为私有。 |
 | 汇率 | 每日任务已启用。最近一次于悉尼时间 12 月 4 日约 09:00 执行成功，最新参考报价日期为 12 月 3 日，最近 7 天有 189 种币种记录。代码和验收仍按最新可用参考报价处理换算。 |
-| 自动化 | TypeScript 及 22 项自动化检查通过。Build 6 上线前还通过两套浏览器回归、云端临时账户回归及两次 iOS 模拟器冷启动。模拟器截图采于加载阶段。审核候选包须用真机验证欢迎页、Apple 登录及账户删除。 |
+| 自动化 | TypeScript、22 项自动化验证、托管 Supabase CRUD 和隔离回归、正式候选包两次 iOS 模拟器冷启动均通过。真实审核样例账户通过浏览器上的错误密码、正确登录、Overview、History、草稿及登出。真实 Apple 账户的授权撤销还需 iPhone 验证。 |
 | 首发设置 | App Store Connect 已保存全部 175 个国家或地区，已核对澳大利亚、美国、加拿大均显示 `Available on App Release`。澳大利亚是定价基准，价格为 A$0.00，全球年龄评级为 18+。美国等地区同样免费。部分地区有单独的合规核验。审核通过后手动发布。 |
 | 客服与隐私 | 公开客服为 `2018jordyp@gmail.com`。[支持页面](https://jordypan96.github.io/Trade-Helper-iOS/)和[隐私政策](https://jordypan96.github.io/Trade-Helper-iOS/privacy.html)通过 HTTPS 访问，两个 URL 及隐私选择链接均已保存至 App Store Connect。已获确认发布 App Privacy 标签。登录页、Settings 和 Codemagic 构建变量已接入正式联系方式。 |
 
 ## 提交前阻塞项
 
-已保存 1.0.0 的英文产品说明和关键词。欧盟《数字服务法》的开发者身份申报，以及中国大陆的安全评估声明和相关适用性仍待核实。已根据应用功能保存中国大陆的 AIGC 服务声明。地区选择与各地实际获准发行是分别处理的。[欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
+已保存 1.0.0 的英文产品说明、关键词、版权、Finance 类别和审核联系资料。账户持有人已选择按欧盟 DSA trader 办理，Apple 的联系方式验证和本人声明仍待完成。已根据应用功能保存中国大陆的 AIGC 服务声明；安全评估声明及适用性待核实。 [欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
 
 | 优先级 | 发现与验收条件 |
 |---|---|
-| 阻塞 · 正式构建 | App Store Connect 的 Add Build 对话框里，Build 1–6 均不可选。现有工作流导出为 `testFlightInternalTestingOnly: true`。用常规 App Store Connect 分发方式生成全新的签名构建，运行严格发布预检，并验证正式草稿可选择它。草稿显示 1.0，已签名包版本为 1.0.0。分发前统一版本号。[Apple 的分发方式](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases) · [上传与版本关联](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) |
-| 阻塞 · Apple 授权撤销 | App 已提供确认删除、数据清理和中断重试。Edge Function 已实现交换及撤销令牌。在线配置缺少该函数所需的四项 Sign in with Apple 凭据，当前也没有已保存的 Apple refresh token。因此，已测的账户数据清理仅覆盖无需撤销 Apple 授权的路径。完成服务器侧配置后，用专用测试 Apple 账号验证登录保存授权、删除时撤销 Apple 授权及清理云端数据的完整路径。已有内测账号在新配置生效后也需验证授权补存。凭据保存在服务器端。[Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
-| 阻塞 · 审核员访问 | 正式草稿已勾选 Sign-in required，演示凭据、审核联系人与 Notes 为空。当前生产入口使用个人的 Sign in with Apple。准备专用、可重复使用的审核访问方式，并从干净安装走通主流程。若因安全原因使用原生完整演示模式，按 2.1(a) 先与 Apple 确认适用方式。审核说明须列出入口、功能、样例数据与真机验证结果。[2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
-| 阻塞 · 正式截图与商店资料 | iPhone 必需尺寸显示 0 张截图。产品说明、关键词、版权及内容权利尚待填写。草稿的发布方式基础设置为审核通过后自动发布。提交前确认发布主体、适用平台和发布方式。订阅留到后续版本。[正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
+| 待验证 · Apple 授权撤销 | 专用于 Trade Helper 的 Sign in with Apple 密钥已获授权注册，四项签名设置已保存到 Supabase。Apple 接受了签名客户端凭据，并按预期拒绝了测试用无效授权码。使用专用测试 Apple 账号验证授权码交换、删除撤销和用户数据清理。托管的非 Apple 账号删除流程和截图清理已实测通过。 [Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
+| 已配置 · 审核员访问 | Apple 登录保留为主入口。新增邮箱登录供已配置账户使用，App Store Connect 的私有审核资料中已填专用演示凭据和操作说明。演示账户含两种市场、两套策略、六笔虚构历史记录和草稿。当前凭据仅供审核和验证。 [2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
+| 待完成 · 正式截图与内容权利 | Apple 的 Add for Review 检查要求中尺寸 Dynamic Island iPhone 截图和 Content Rights Information。原生截图任务已启动。Frankfurter 汇集多个机构的参考报价，数据使用权需按来源条款核对，应用内使用方式为计算参考仓位。订阅留到后续版本。 [正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) · [Frankfurter 数据条款](https://frankfurter.dev/license/) |
+
+## 汇率使用权
+
+首版保留现有 Frankfurter 覆盖，待取得能够支持该用途的权利证明后填写 Apple 的 Content Rights Information。2026-11-27 至 2026-12-03 的公开 USD 基准响应通过 `expand=providers` 显示 103 个报价贡献方。Frankfurter 的 MIT 软件许可覆盖代码、文档和容器镜像，数据仍受各来源条款约束。[Frankfurter 条款](https://frankfurter.dev/license/) · [混合参考汇率方法](https://frankfurter.dev/methodology/)
+
+- CFETS 的市场数据条款要求就使用、存储及衍生用途取得书面许可。查询期内，其报价参与了 25 种货币的混合报价。[CFETS 市场数据服务](https://www.chinamoney.com.cn/english/svcmds/)
+- IMF 统计数据的条款含准确性和来源署名要求。潜在商业再利用需向 IMF 询问许可。[IMF 数据使用条款](https://www.imf.org/en/About/copyright-and-terms)
+- FBIL 公布了境外使用与参考汇率许可安排。首版的仓位估算与未来付费版本的适用条件需向其确认。[FBIL 数据许可问答](https://www.fbil.org.in/uploads/Data_Fee_Schedule_FAQ_repl_3576a15203.pdf)
+
+书面询价应说明每日刷新、服务器缓存及失败时的缓存回退、AUD 等账户币种与仓位估算、授权用户访问、全球免费发行和未来可能增加付费订阅。询价须覆盖服务商是否能转授权、原始及混合报价、数据留存、署名、地域和后续付费范围。
 
 ## 其他审核项
 

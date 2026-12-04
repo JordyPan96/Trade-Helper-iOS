@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
 const receiptTest = process.argv.includes('--receipt')
-const root = resolve(receiptTest ? 'dist/web-receipt' : 'dist/web')
+const reviewTest = process.argv.includes('--app-review')
+const root = resolve(reviewTest ? 'dist/web-app-review' : receiptTest ? 'dist/web-receipt' : 'dist/web')
 await access(resolve(root, 'index.html'))
 const mime = { '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.html': 'text/html' }
 const server = createServer(async (req, res) => {
@@ -39,6 +40,7 @@ const input = name => page.getByLabel(name, { exact: true })
 const tap = name => text(name).last().click()
 const visible = async name => text(name).first().waitFor()
 const detail = (title, value) => text(title).locator('..').getByText(value, { exact: true })
+let reviewStep = 'opening the review credential file'
 
 async function addTextCondition(name) {
   await button('+ Add Condition').click()
@@ -898,8 +900,46 @@ async function verifyPerformanceOverview() {
   console.log('Overview chart, metrics, reporting currency, History and CSV agreed on the same dated trades.')
 }
 
+async function verifyReviewAccount() {
+  const { email, password } = JSON.parse(await readFile(process.env.TRADE_HELPER_REVIEW_CREDENTIALS_FILE, 'utf8'))
+  reviewStep = 'opening email sign-in'
+  await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  await button('Sign in with email').click()
+  assert.equal(await button('Sign In').isEnabled(), false)
+  await input('Email').fill(email)
+  reviewStep = 'checking the invalid password response'
+  await input('Password').fill('invalid-password-for-regression')
+  await button('Sign In').click()
+  await visible('Invalid login credentials')
+  reviewStep = 'signing in and loading Overview'
+  await input('Password').fill(password)
+  await button('Sign In').click()
+  await visible('Cumulative Net P&L · AUD')
+  reviewStep = 'opening a History record'
+  await tap('Trades')
+  await tap('History')
+  await button('XAU/USD').first().click()
+  await visible('Risk Amount')
+  reviewStep = 'expanding the entry conditions'
+  await tap('Conditions at Entry')
+  await visible('Market Structure')
+  reviewStep = 'opening the saved Draft'
+  await tap('‹ Back')
+  await tap('Drafts')
+  await button('Edit Draft XAU/USD').click()
+  await visible('Calculated Lot Size')
+  reviewStep = 'logging out'
+  await tap('‹ Back')
+  await tap('Settings')
+  await button('Log Out').click()
+  await button('Sign in with email').waitFor()
+  assert.deepEqual(failures, [])
+  console.log('Hosted review sign-in rejected a bad password, opened the sample journal, History and Drafts, and logged out.')
+}
+
 try {
-  if (receiptTest) await verifyCloudRecovery()
+  if (reviewTest) await verifyReviewAccount()
+  else if (receiptTest) await verifyCloudRecovery()
   else {
     await verifyLocalPreview()
     await verifyDraftSetup()
@@ -907,6 +947,7 @@ try {
     await verifyPerformanceOverview()
   }
 } catch (error) {
+  if (reviewTest) throw new Error(`Hosted review check failed while ${reviewStep}.`)
   await page.screenshot({ path: 'dist/browser-smoke-failure.png' })
   console.error('Browser page:', (await page.locator('body').innerText()).slice(0,1600))
   console.error('Page errors:', failures)
