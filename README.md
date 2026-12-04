@@ -1,6 +1,6 @@
 # Trade Helper
 
-iPhone trading journal for manually recording FX and gold trades. [Development plan and acceptance evidence](DEVELOPMENT_PLAN.md) · [Design boards](design/current-ui/README.md)
+iPhone trading journal for manually recording FX and gold trades. [Development plan and acceptance evidence](DEVELOPMENT_PLAN.md) · [Design boards](design/current-ui/README.md) · [App Store readiness audit](APP_STORE_REVIEW.md)
 
 ## Local development
 
