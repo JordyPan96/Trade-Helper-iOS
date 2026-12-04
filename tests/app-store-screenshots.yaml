@@ -1,0 +1,44 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Sign in with email
+    timeout: 30000
+- tapOn: Sign in with email
+- tapOn: Email
+- inputText: ${MAESTRO_EMAIL}
+- tapOn: Password
+- inputText: ${MAESTRO_PASSWORD}
+- hideKeyboard
+- tapOn: Sign In
+- extendedWaitUntil:
+    visible: Cumulative Net P&L · AUD
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 01-overview
+- tapOn: '^(Trades|Trades, tab.*)$'
+- assertVisible: Stage
+- waitForAnimationToEnd
+- takeScreenshot: 02-trade-workflow
+- tapOn: History
+- tapOn:
+    text: XAU/USD
+    index: 0
+- assertVisible: Trade Record
+- tapOn: Conditions at Entry
+- waitForAnimationToEnd
+- takeScreenshot: 03-trade-record
+- tapOn: '.*Back'
+- tapOn: Drafts
+- tapOn: Edit Draft XAU/USD
+- assertVisible: Edit Trade Draft
+- scrollUntilVisible:
+    element: Calculated Lot Size
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: 04-trade-sizing
+- tapOn: '.*Back'
+- tapOn: '^(Strategies|Strategies, tab.*)$'
+- assertVisible: Pin Bar Reversal
+- waitForAnimationToEnd
+- takeScreenshot: 05-strategies

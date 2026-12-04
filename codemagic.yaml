@@ -129,6 +129,13 @@ workflows:
             echo "iOS Release cold launch $attempt passed."
           done
           xcrun simctl io "$device" screenshot "$build_dir/launch.png"
+          if [[ "${TRADE_HELPER_CAPTURE_STORE_SCREENSHOTS:-}" == 1 ]]; then
+            screenshots="$CM_BUILD_DIR/build/store-screenshots"
+            mkdir -p "$screenshots"
+            xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
+              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+            node scripts/capture-app-store.mjs "$device" "$screenshots"
+          fi
       - name: Use distribution signing profiles
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
       - &buildDistributionIpa
@@ -165,3 +172,28 @@ workflows:
         script: python3 scripts/verify-ios-ipa.py --app-store
     artifacts: *distributionArtifacts
     publishing: *distributionPublishing
+  ios-store-screenshots:
+    name: Trade Helper Native Store Screenshots
+    instance_type: mac_mini_m2
+    integrations: *distributionIntegration
+    environment:
+      node: "22"
+      xcode: "27.2"
+      cocoapods: default
+      groups:
+        - trade_helper_testflight
+      vars:
+        TRADE_HELPER_CAPTURE_STORE_SCREENSHOTS: "1"
+    scripts:
+      - *checkEnvironment
+      - *install
+      - name: Install the iOS UI test driver
+        script: |
+          set -euo pipefail
+          env -i HOME="$HOME" PATH="$PATH" bash -c 'curl --fail --silent --show-error --location https://get.maestro.mobile.dev | bash'
+          printf 'PATH=%s/.maestro/bin:%s\n' "$HOME" "$PATH" >> "$CM_ENV"
+      - *prepare
+      - *smokeReleaseLaunch
+    artifacts:
+      - build/store-screenshots/*.png
+      - build/ios-launch/xcodebuild.log
