@@ -11,12 +11,12 @@
 | Supabase | 本地与远端共 10 个迁移版本一致。部署的 `apple-account` 和 `refresh-fx` 源文件逐一与仓库比对一致。Apple Provider 已启用，匿名同步被拒，截图桶为私有。 |
 | 汇率 | 每日任务已启用。最近一次于悉尼时间 12 月 4 日约 09:00 执行成功，最新参考报价日期为 12 月 3 日，最近 7 天有 189 种币种记录。代码和验收仍按最新可用参考报价处理换算。 |
 | 自动化 | TypeScript、22 项自动化验证、托管 Supabase CRUD 和隔离回归、正式候选包两次 iOS 模拟器冷启动均通过。真实审核样例账户通过浏览器上的错误密码、正确登录、Overview、History、草稿及登出。真实 Apple 账户的授权撤销还需 iPhone 验证。 |
-| 首发设置 | App Store Connect 已保存全部 175 个国家或地区，已核对澳大利亚、美国、加拿大均显示 `Available on App Release`。澳大利亚是定价基准，价格为 A$0.00，全球年龄评级为 18+。美国等地区同样免费。部分地区有单独的合规核验。审核通过后手动发布。 |
+| 首发设置 | App Store Connect 已保存 148 个国家或地区。澳大利亚、美国、加拿大、英国、瑞士和挪威均显示 `Available on App Release`。按用户的首发决定，从原先选中的 175 个店面中移出了欧盟 27 个店面。澳大利亚是定价基准，价格为 A$0.00，全球年龄评级为 18+。审核通过后手动发布。 |
 | 客服与隐私 | 公开客服为 `2018jordyp@gmail.com`。[支持页面](https://jordypan96.github.io/Trade-Helper-iOS/)和[隐私政策](https://jordypan96.github.io/Trade-Helper-iOS/privacy.html)通过 HTTPS 访问，两个 URL 及隐私选择链接均已保存至 App Store Connect。已获确认发布 App Privacy 标签。登录页、Settings 和 Codemagic 构建变量已接入正式联系方式。 |
 
 ## 提交前阻塞项
 
-已保存 1.0.0 的英文产品说明、关键词、版权、Finance 类别和审核联系资料。账户持有人已选择按欧盟 DSA trader 办理，Apple 的联系方式验证和本人声明仍待完成。已根据应用功能保存中国大陆的 AIGC 服务声明；安全评估声明及适用性待核实。 [欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
+已保存 1.0.0 的英文产品说明、关键词、版权、Finance 类别和审核联系资料。Apple 的 DSA 表单已按此次发行计划保存暂不在欧盟发行，商务页显示 `Active`。未来加入欧盟时，需按届时的 trader 身份完成公开联系方式验证。已根据应用功能保存中国大陆的 AIGC 服务声明，安全评估声明及适用性待核实。 [欧盟合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-eu-digital-services-act-compliance-information) · [中国大陆合规](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)
 
 | 优先级 | 发现与验收条件 |
 |---|---|
