@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router'
 import * as Apple from 'expo-apple-authentication'
 import * as Crypto from 'expo-crypto'
-import { Image, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Image, Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { previewAvailable, useJournal } from '@/data/useJournal'
 import { Button, Card, Copy, Screen, ScreenHeading, confirm, styles } from '@/ui/primitives'
@@ -10,6 +10,7 @@ import { colors } from '@/ui/theme'
 const welcomeArt = require('../../assets/welcome-trade-journal.png')
 const pageWidth = 520
 const sidePadding = 22
+const privacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim()
 
 export default function SignIn() {
   const state = useJournal()
@@ -59,6 +60,7 @@ export default function SignIn() {
           <Copy>Sign in with Apple is available in a configured iPhone build.</Copy>}
         {state.session && <Button title="Retry Loading Journal" tone="secondary" onPress={() => void state.reload()} loading={state.loading} />}
         {previewAvailable && <Button title="Open Local Preview" onPress={state.startPreview} />}
+        {privacyUrl && <Button title="Privacy Policy" tone="quiet" small onPress={() => void Linking.openURL(privacyUrl)} />}
       </View>
     </ScrollView>
   </SafeAreaView>

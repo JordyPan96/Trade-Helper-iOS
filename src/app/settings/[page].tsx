@@ -150,6 +150,7 @@ function SettingsForm({ page, account }: { page: string; account: Account }) {
         <Button title="Export CSV" loading={work} disabled={!datesValid || !closed.length} onPress={() => void share()} />
       </>
       case 'support': return <>
+        {email && <Card><Row title="Support Email" detail={email} onPress={() => void Linking.openURL('mailto:' + email)} /></Card>}
         <Field title="Reply Email" editable={false} value={state.session?.user.email ?? ''} />
         <Field title="Subject" value={subject} onChangeText={setSubject} maxLength={160} />
         <Field title="Message" value={body} onChangeText={setBody} multiline maxLength={4000} />
@@ -158,10 +159,12 @@ function SettingsForm({ page, account }: { page: string; account: Account }) {
         <Button title="Send Message" loading={work} disabled={!subject.trim() || !body.trim()} onPress={() => void openSupport()} />
       </>
       case 'privacy': return <>
-        <Card><Row title="Information We Collect" onPress={() => router.push('/settings/collect')} />
-          <Row title="How We Use Your Data" onPress={() => router.push('/settings/use')} />
-          <Row title="Contact Us" onPress={() => router.push('/settings/contact')} /></Card>
+        <Card><Heading>Information We Collect</Heading>
+          <Copy>Account details, trading journal entries and screenshots you choose to add.</Copy></Card>
+        <Card><Heading>How We Use Your Data</Heading>
+          <Copy>We use this information for sign-in, journal sync, risk calculations, performance reports and support.</Copy></Card>
         {policy && <Button title="Read the Full Privacy Policy" tone="secondary" onPress={() => void Linking.openURL(policy)} />}
+        {email && <Card><Row title="Contact Us" detail={email} onPress={() => void Linking.openURL('mailto:' + email)} /></Card>}
       </>
       case 'collect': return <><Card><Heading>Account Information</Heading><Copy>Display name, email, and optional phone number.</Copy></Card>
         <Card><Heading>Trading Journal</Heading><Copy>Trade records, notes, and screenshots you add.</Copy></Card></>
