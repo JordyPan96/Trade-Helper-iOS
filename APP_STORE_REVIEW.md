@@ -11,27 +11,28 @@
 | Supabase | 本地与远端共 10 个迁移版本一致。部署的 `apple-account` 和 `refresh-fx` 源文件逐一与仓库比对一致。Apple Provider 已启用，匿名同步被拒，截图桶为私有。 |
 | 汇率 | 每日任务已启用。最近一次于悉尼时间 12 月 4 日约 09:00 执行成功，最新参考报价日期为 12 月 3 日，最近 7 天有 189 种币种记录。代码和验收仍按最新可用参考报价处理换算。 |
 | 自动化 | TypeScript 及 22 项自动化检查通过。Build 6 上线前还通过两套浏览器回归、云端临时账户回归及两次 iOS 模拟器冷启动。模拟器截图采于加载阶段。审核候选包须用真机验证欢迎页、Apple 登录及账户删除。 |
+| 首发设置 | App Store Connect 已保存且复核仅澳大利亚可发行、价格 A$0.00，全球年龄评级上调为 18+。澳大利亚商店按 Apple 的 18+ 下载限制处理。 |
+| 客服与隐私 | 公开客服为 `2018jordyp@gmail.com`。[支持页面](https://jordypan96.github.io/Trade-Helper-iOS/)和[隐私政策](https://jordypan96.github.io/Trade-Helper-iOS/privacy.html)通过 HTTPS 访问，两个 URL 及隐私选择链接均已保存至 App Store Connect。已获确认发布 App Privacy 标签。登录页、Settings 和 Codemagic 构建变量已接入正式联系方式。 |
 
 ## 提交前阻塞项
 
 | 优先级 | 发现与验收条件 |
 |---|---|
 | 阻塞 · 正式构建 | App Store Connect 的 Add Build 对话框里，Build 1–6 均不可选。现有工作流导出为 `testFlightInternalTestingOnly: true`。用常规 App Store Connect 分发方式生成全新的签名构建，运行严格发布预检，并验证正式草稿可选择它。草稿显示 1.0，已签名包版本为 1.0.0。分发前统一版本号。[Apple 的分发方式](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases) · [上传与版本关联](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) |
-| 阻塞 · 客服和隐私 | 正式版 Support URL 为空，App Privacy 的 Privacy Policy URL 为空，隐私问卷尚未开始。本地正式预检也发现客服邮箱和隐私网址为空。准备可公开访问的 HTTPS 支持页和隐私政策，用同一个政策地址配置 App 与 App Store Connect，并在 App 内复验打开政策、发送客服邮件。由发布方确认经营主体、支持联系方式、数据保留和删除安排，再发布政策。[1.5、5.1.1](https://developer.apple.com/app-store/review/guidelines/) · [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) |
 | 阻塞 · Apple 授权撤销 | App 已提供确认删除、数据清理和中断重试。Edge Function 已实现交换及撤销令牌。在线配置缺少该函数所需的四项 Sign in with Apple 凭据，当前也没有已保存的 Apple refresh token。因此，已测的账户数据清理仅覆盖无需撤销 Apple 授权的路径。完成服务器侧配置后，用专用测试 Apple 账号验证登录保存授权、删除时撤销 Apple 授权及清理云端数据的完整路径。已有内测账号在新配置生效后也需验证授权补存。凭据保存在服务器端。[Apple 账户删除要求](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/) · [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) |
 | 阻塞 · 审核员访问 | 正式草稿已勾选 Sign-in required，演示凭据、审核联系人与 Notes 为空。当前生产入口使用个人的 Sign in with Apple。准备专用、可重复使用的审核访问方式，并从干净安装走通主流程。若因安全原因使用原生完整演示模式，按 2.1(a) 先与 Apple 确认适用方式。审核说明须列出入口、功能、样例数据与真机验证结果。[2.1(a)](https://developer.apple.com/app-store/review/guidelines/#app-completeness) · [审核资料要求](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
-| 阻塞 · 正式截图与商店资料 | iPhone 必需尺寸显示 0 张截图。产品说明、关键词、版权、内容权利与年龄评级尚待填写。价格与发行地区尚未配置，草稿的发布方式目前是审核通过后自动发布。沿用首版零价格、订阅留到后续的范围。确认首发地区、发布主体、适用平台和发布方式，再填写相应选项。[正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) · [年龄问卷](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/) |
+| 阻塞 · 正式截图与商店资料 | iPhone 必需尺寸显示 0 张截图。产品说明、关键词、版权及内容权利尚待填写。草稿的发布方式基础设置为审核通过后自动发布。提交前确认发布主体、适用平台和发布方式。订阅留到后续版本。[正式截图](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) |
 
 ## 其他审核项
 
 - **安全与私密内容。** 用户填写的日记、笔记和选取的截图仅用于个人账户，私有 Storage 按账户隔离。当前代码无公开动态、社区发帖或聊天界面。欢迎页的插画是固定随包资源，向用户提供的是交易记录功能。[1.2、1.6](https://developer.apple.com/app-store/review/guidelines/#safety)
 - **产品范围。** 目前是手动交易日志、风险和手数估算、历史复盘与 CSV 导出。Order Placed 和 Close Trade 是用户记录的阶段。仓库中的首版没有经纪商接入、资金账户、执行订单或付费入口。审核须如实说明手动记录和日更参考汇率，避免使用交易执行、自动投资或实时行情宣传语。账户设置会保存用户填写的余额和盈亏，需结合拟发行主体及地区核对 3.2.1(viii) 与 5.1.1(ix) 的适用范围。[Apple 审核指南](https://developer.apple.com/app-store/review/guidelines/)
 - **原生与发布验证。** 当前包包含原生 Apple 登录、相册选择、分享和安全存储。生产构建继续验证 IPv6-only、正式支持和隐私 URL、干净安装的 Apple 登录与换机恢复，以及汇率换算失败后的体验。发行设置还显示可在 Apple Silicon Mac 上架的选项已勾选，按实际验证范围确认平台范围。[2.4、2.5](https://developer.apple.com/app-store/review/guidelines/#performance)
-- **隐私清单。** Build 6 主应用的 `PrivacyInfo.xcprivacy` 含必要 API 理由，收集的数据类型为空。正式包的第一方数据声明应对照实际同步的数据补齐，再检查 Xcode 生成的汇总报告。App Store Connect 的隐私问卷也需单独完成。[TN3184 隐私清单数据类型](https://developer.apple.com/documentation/technotes/tn3184-adding-data-collection-details-to-your-privacy-manifest)
+- **隐私清单。** 已在 Expo iOS 配置加入与商店标签一致的第一方数据声明。正式签名包须复核生成的 `PrivacyInfo.xcprivacy` 和 Xcode 隐私报告，并在真机上打开政策和客服入口。[TN3184 隐私清单数据类型](https://developer.apple.com/documentation/technotes/tn3184-adding-data-collection-details-to-your-privacy-manifest)
 
-## App Privacy 填报草稿
+## 已发布的 App Privacy 声明
 
-根据代码梳理，下列数据与账户关联，主要用于登录、同步、交易日记及用户发起的支持。正式填写前核对运营后台、日志、客服邮箱、Supabase 区域和保留设置。源代码检查未发现广告 SDK 或跨公司跟踪入口。[Apple 数据类型定义](https://developer.apple.com/app-store/app-privacy-details/)
+下列数据类型已在 App Store Connect 保存并发布，声明为与用户关联、用于 App 功能且不用于追踪。数据库主区域为新加坡。发布后需随实际数据处理方式持续更新。[Apple 数据类型定义](https://developer.apple.com/app-store/app-privacy-details/)
 
 | Apple 数据类型 | 首版涉及的数据 |
 |---|---|
@@ -39,7 +40,8 @@
 | User ID | 认证账户及其云端日记的关联标识。 |
 | Other Financial Info | 用户填写的账户余额、风险设置、成交价格及盈亏记录。 |
 | Photos or Videos、Other User Content | 用户主动上传的交易截图、交易笔记以及策略和条件内容。 |
-| Customer Support | 由用户主动发送的客服邮件及其附件。最终填报按实际处理方式和 Apple 适用条件核对。 |
+| Customer Support | 由用户主动发送的客服邮件及其附件。 |
+| Coarse Location、Other Diagnostic Data | 托管认证与请求日志的 IP 地址、由连接推断的国家和服务排障记录。 |
 
 ## 正式截图清单
 

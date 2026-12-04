@@ -1,5 +1,10 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
+const collectedDataTypes = [
+  'Name', 'EmailAddress', 'PhoneNumber', 'UserID', 'OtherFinancialInfo',
+  'PhotosorVideos', 'OtherUserContent', 'CustomerSupport', 'CoarseLocation', 'OtherDiagnosticData',
+]
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Trade Helper',
@@ -15,6 +20,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: false,
     usesAppleSignIn: true,
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyCollectedDataTypes: collectedDataTypes.map(type => ({
+        NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataType' + type,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+    },
   },
   web: { output: 'single' },
   plugins: [
