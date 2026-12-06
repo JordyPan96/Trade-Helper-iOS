@@ -1,6 +1,12 @@
 # Trade Helper 上架前检查
 
-2026-12-04（悉尼）。用户完成 iOS 1.0.0（Build 6）TestFlight 真机内测后反馈暂未发现问题。正式版 1.0.0（Build 8）已加入原有内测组，并已提交 Apple App Review。Apple 返回 **Waiting for Review**。审核通过后手动发布。[App Review](https://appstoreconnect.apple.com/apps/6842349525/distribution/reviewsubmissions)
+2026-12-06（悉尼）。Apple 自动审核报告 1.0.0（Build 8）首次启动后闪退，审核提交状态为 **Unresolved Issues**。同一 Build 8 仍在 TestFlight 内测组，用户已在 iPhone 上确认可以冷启动。Build 8 的诊断签名列表为空，可查询的 TestFlight 崩溃反馈来自早期构建。审核环境的闪退原因仍待定位。审核通过后手动发布。[App Review](https://appstoreconnect.apple.com/apps/6842349525/distribution/reviewsubmissions)
+
+## 重新送审前的启动验证
+
+- 已修正恢复已登录会话时，交易日志请求无响应就会无限载入的问题。各次读取和分页**分别**超时，已载入的数据可以保留，首次载入失败可在登录页点 **Retry Loading Journal**。浏览器回归复现了无响应，验证提示出现、重试成功，并继续验证 752 笔历史的分页与同步。此问题已复现，Apple 报告的闪退仍缺少对应堆栈。
+- 新候选的 Codemagic 流水线从同一次源码构建中先做两次 iOS Release 模拟器冷启动，再生成正式签名的 IPA。正式 IPA 检查包含 JavaScript bundle 和 iOS 27 要求的 Scene Delegate，流水线保留 dSYM 供后续定位原生崩溃。TypeScript、22 项自动化测试和 iOS Hermes bundle 导出已通过。
+- 待正式签名候选进入 TestFlight 后，用最新正式版 iOS 的 iPhone 验证同一构建。分别测试全新安装、已有账户升级后的冷启动、离线打开及联网重试，以及审核邮箱登录与回到前台。验证通过后替换审核构建并重新送审。[Apple 发布构建测试指南](https://developer.apple.com/documentation/xcode/testing-a-release-build)
 
 ## 已核对的版本与环境
 

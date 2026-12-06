@@ -97,6 +97,7 @@ async function verifyCloudRecovery() {
   let failSync = false
   let readsAfterClose = 0
   let deletionAttempts = 0
+  let initialJournalRequests = 0
   await page.route('https://receipt-fixture.invalid/**', async route => {
     const request = route.request()
     const path = new URL(request.url()).pathname
@@ -168,7 +169,10 @@ async function verifyCloudRecovery() {
       else if (fxReads === 1) await reply({ rate: '1.53', date: '2026-03-30' })
       else if (fxReads === 3) await reply({ rate: '1.25', date: '2026-03-31' })
       else await reply({ rate: '1.5', date: '2026-04-01' })
-    } else if (path.endsWith('/initialize_journal')) await reply(null)
+    } else if (path.endsWith('/initialize_journal')) {
+      // Leave the first request unanswered until the app cancels it.
+      if (++initialJournalRequests > 1) await reply(null)
+    }
     else if (path.endsWith('/journal_accounts')) await reply({ data: currentAccount, revision: journalRevision })
     else if (path.endsWith('/journal_strategies')) {
       await reply([{ data: { id: 'pin-bar', name: strategyName, icon: 'candles', risk: null, conditions: [] } }])
@@ -191,7 +195,11 @@ async function verifyCloudRecovery() {
     } else await reply([])
   })
   await page.goto('http://127.0.0.1:' + server.address().port)
+  await text('Loading your journal timed out. Check your connection and try again.').waitFor({ timeout: 22000 })
+  await button('Retry Loading Journal').click()
   await page.getByText(/10,025\.00/).filter({ visible: true }).first().waitFor()
+  assert.equal(initialJournalRequests, 2)
+  console.log('An unanswered cold-start request timed out and Retry Loading Journal recovered the saved session.')
   assert.deepEqual(tradeCursors, [
     null, ...[250, 500, 750].map(n => 'gt.' + fixtureId(n)),
     null, ...[251, 501, 751].map(n => 'gt.' + fixtureId(n)),

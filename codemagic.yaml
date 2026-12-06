@@ -152,7 +152,7 @@ workflows:
         script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":true}'
       - &buildDistributionIpa
         name: Build signed iOS release
-        script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release
+        script: xcode-project build-ipa --workspace ios/TradeHelper.xcworkspace --scheme TradeHelper --config Release --archive-directory build/ios/archive
       - name: Check the signed package
         script: python3 scripts/verify-ios-ipa.py
     artifacts:
@@ -183,13 +183,17 @@ workflows:
       - *install
       - *verifyReviewAccess
       - *prepare
+      - *smokeReleaseLaunch
       - name: Use App Store distribution signing profiles
-        script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":false}'
+        script: xcode-project use-profiles --project ios/TradeHelper.xcodeproj --custom-export-options='{"manageAppVersionAndBuildNumber":false,"testFlightInternalTestingOnly":false,"uploadSymbols":true}'
       - *buildDistributionIpa
       - name: Check the App Store package
         script: python3 scripts/verify-ios-ipa.py --app-store
     artifacts:
       - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
+      - build/ios-launch/launch.png
+      - build/ios-launch/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
     publishing: *distributionPublishing
   ios-store-screenshots:

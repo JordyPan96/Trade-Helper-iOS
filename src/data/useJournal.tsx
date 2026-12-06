@@ -32,23 +32,38 @@ function message(error: unknown) {
   return 'Something went wrong. Please try again.'
 }
 
-async function cloudJournal(client: NonNullable<typeof database>, userId: string, name: string, signal: AbortSignal) {
+async function readJournalRequest<T>(request: AbortController, query: PromiseLike<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([query, new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        reject(new Error('Loading your journal timed out. Check your connection and try again.'))
+        request.abort()
+      }, 15000)
+    })])
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+async function cloudJournal(client: NonNullable<typeof database>, userId: string, name: string, request: AbortController) {
+  const signal = request.signal
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  const initialized = await client.rpc('initialize_journal', { zone, full_name: name }).abortSignal(signal)
+  const initialized = await readJournalRequest(request, client.rpc('initialize_journal', { zone, full_name: name }).abortSignal(signal))
   if (initialized.error) throw initialized.error
   if (initialized.data === true) return null
   for (let attempt = 0; attempt < 3; attempt++) {
     // A close on another device can update the balance and trades between page requests.
-    const profile = await client.from('journal_accounts').select('data,revision').eq('owner', userId).abortSignal(signal).single()
+    const profile = await readJournalRequest(request, client.from('journal_accounts').select('data,revision').eq('owner', userId).abortSignal(signal).single())
     if (profile.error) throw profile.error
     const [strategies, markets, trades] = await Promise.all([
-      client.from('journal_strategies').select('data').eq('owner', userId).order('id').abortSignal(signal),
-      client.from('journal_markets').select('data').eq('owner', userId).order('id').abortSignal(signal),
-      readCloudTrades(client, userId, signal),
+      readJournalRequest(request, client.from('journal_strategies').select('data').eq('owner', userId).order('id').abortSignal(signal)),
+      readJournalRequest(request, client.from('journal_markets').select('data').eq('owner', userId).order('id').abortSignal(signal)),
+      readCloudTrades(client, userId, request),
     ])
     if (strategies.error) throw strategies.error
     if (markets.error) throw markets.error
-    const current = await client.from('journal_accounts').select('revision').eq('owner', userId).abortSignal(signal).single()
+    const current = await readJournalRequest(request, client.from('journal_accounts').select('revision').eq('owner', userId).abortSignal(signal).single())
     if (current.error) throw current.error
     if (current.data.revision === profile.data.revision) return {
       revision: current.data.revision as number,
@@ -63,13 +78,13 @@ async function cloudJournal(client: NonNullable<typeof database>, userId: string
   throw new Error('Your journal changed on another device while loading. Please try again.')
 }
 
-async function readCloudTrades(client: NonNullable<typeof database>, userId: string, signal: AbortSignal) {
+async function readCloudTrades(client: NonNullable<typeof database>, userId: string, request: AbortController) {
   const trades: Trade[] = []
   const pageSize = 250
   let after: string | undefined
   for (;;) {
-    const page = client.from('journal_trades').select('id,data').eq('owner', userId).order('id').limit(pageSize).abortSignal(signal)
-    const result = await (after ? page.gt('id', after) : page)
+    const page = client.from('journal_trades').select('id,data').eq('owner', userId).order('id').limit(pageSize).abortSignal(request.signal)
+    const result = await readJournalRequest(request, after ? page.gt('id', after) : page)
     if (result.error) throw result.error
     trades.push(...result.data.map(row => row.data as Trade))
     if (result.data.length < pageSize) return trades
@@ -198,7 +213,7 @@ export function JournalProvider({ children }: { children: ReactNode }) {
           return true
         }
       }
-      const next = deleting ? null : await cloudJournal(database, userId, '', request.signal)
+      const next = deleting ? null : await cloudJournal(database, userId, '', request)
       if (isCurrent()) {
         cloudRevision.current = next?.revision ?? null
         setJournal(next?.journal ?? null)
@@ -305,10 +320,10 @@ export function JournalProvider({ children }: { children: ReactNode }) {
             body: { action: 'remember', code: credential.authorizationCode }, signal: request.signal, timeout: 8000,
           })
         }
-        let next = await cloudJournal(database, owner, name, request.signal)
+        let next = await cloudJournal(database, owner, name, request)
         if (next && name && !next.journal.account.name) {
           const updated = await database.rpc('journal_command', { command: { kind: 'account', patch: { name } } }).abortSignal(request.signal)
-          if (!updated.error) next = await cloudJournal(database, owner, name, request.signal)
+          if (!updated.error) next = await cloudJournal(database, owner, name, request)
         }
         if (currentOwner.current === owner) {
           cloudRevision.current = next?.revision ?? null

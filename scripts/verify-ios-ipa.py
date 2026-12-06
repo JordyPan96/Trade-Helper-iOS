@@ -75,11 +75,16 @@ def verify_package(path, bundle_id, build_number, app_store=False):
         executable = info.get("CFBundleExecutable")
         if not isinstance(executable, str) or executable in ("", ".", "..") or "/" in executable or "\\" in executable:
             raise ValueError("IPA must name a valid main executable.")
+        if not archive.getinfo(app_path + "/main.jsbundle").file_size:
+            raise ValueError("IPA is missing the embedded JavaScript bundle for an offline launch.")
+        scenes = info.get("UIApplicationSceneManifest", {}).get("UISceneConfigurations", {})
+        if not any(scene.get("UISceneDelegateClassName") for scene in scenes.get("UIWindowSceneSessionRoleApplication", [])):
+            raise ValueError("IPA must use a scene delegate to launch on iOS 27.")
         verify_signed_entitlements(archive, app_path + "/" + executable, bundle_id)
         if app_store:
             verify_privacy_manifest(archive, app_path)
 
-    print(f"{path.name}: Bundle ID, build number {build_number} and signed Apple login entitlement verified.")
+    print(f"{path.name}: Build {build_number}, bundle ID, embedded JavaScript, scene delegate and Apple login entitlement verified.")
 
 
 if __name__ == "__main__":

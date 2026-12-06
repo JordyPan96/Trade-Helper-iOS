@@ -34,7 +34,8 @@ async function read(path) {
 }
 
 const version = (await read(`apps/${APP_STORE_APPLE_ID}/appStoreVersions?filter[platform]=IOS`))
-  .find(({ attributes }) => attributes.appStoreState === 'PREPARE_FOR_SUBMISSION')
+  .find(({ attributes }) => ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'REJECTED', 'DEVELOPER_REJECTED']
+    .includes(attributes.appStoreState))
 if (!version) throw new Error('An editable iOS version with a configured review account is required.')
 const { demoAccountName, demoAccountPassword } = (await read(`appStoreVersions/${version.id}/appStoreReviewDetail`))?.attributes ?? {}
 if (!demoAccountName || !demoAccountPassword) throw new Error('The review account must be saved before screenshot capture.')
