@@ -5,8 +5,8 @@
 ## 重新送审前的启动验证
 
 - 已修正恢复已登录会话时，交易日志请求无响应就会无限载入的问题。各次读取和分页**分别**超时，已载入的数据可以保留，首次载入失败可在登录页点 **Retry Loading Journal**。浏览器回归复现了无响应，验证提示出现、重试成功，并继续验证 752 笔历史的分页与同步。此问题已复现，Apple 报告的闪退仍缺少对应堆栈。
-- 新候选的 Codemagic 流水线从同一次源码构建中先做两次 iOS Release 模拟器冷启动，再生成正式签名的 IPA。正式 IPA 检查包含 JavaScript bundle 和 iOS 27 要求的 Scene Delegate，流水线保留 dSYM 供后续定位原生崩溃。TypeScript、22 项自动化测试和 iOS Hermes bundle 导出已通过。
-- 待正式签名候选进入 TestFlight 后，用最新正式版 iOS 的 iPhone 验证同一构建。分别测试全新安装、已有账户升级后的冷启动、离线打开及联网重试，以及审核邮箱登录与回到前台。验证通过后替换审核构建并重新送审。[Apple 发布构建测试指南](https://developer.apple.com/documentation/xcode/testing-a-release-build)
+- 正式候选 1.0.0（Build 9，`3b80b2b`）通过两次 iPhone 模拟器 Release 冷启动和签名 IPA 检查。包内含 JavaScript bundle、iOS 27 要求的 Scene Delegate、Apple 登录权限和隐私清单，Codemagic 已保留主应用和框架的 dSYM。TypeScript、22 项自动化测试和 iOS Hermes bundle 导出已通过。审核邮箱账号也已重新验证，可从生产服务读取演示交易及相关资料。[Build 9 构建日志与符号](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b152be92a25a1c71c7e891d)
+- Apple 确认 Build 9 上传完成并校验为 `VALID`，已加入 `Trade Helper Internal`，状态为 `IN_BETA_TESTING`。等待同一候选在 iPhone 上通过冷启动和交易数据载入后，替换审核版本并重新提交。原 Build 8 审核处于 `UNRESOLVED_ISSUES`。[Apple 发布构建测试指南](https://developer.apple.com/documentation/xcode/testing-a-release-build)
 
 ## 已核对的版本与环境
 

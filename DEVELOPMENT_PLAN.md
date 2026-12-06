@@ -1,6 +1,6 @@
 # Trade Helper iOS 首版开发计划
 
-Apple 自动审核报告 1.0.0（Build 8）首次启动后闪退，状态为 **Unresolved Issues**。同一构建已在用户的 iPhone 上通过 TestFlight 冷启动。已补上启动时网络无响应的超时恢复和发布包诊断。新候选包待签名构建、真机验证及重新送审。首发选中 148 个国家或地区，暂缓欧盟 27 个店面。澳大利亚用作定价基准。首版免费，评级 18+，审核通过后手动发布。公开支持页、隐私政策、App Privacy 标签、审核演示账户、ECB 内容权利和一张原生商店截图已配置。正式汇率已切换并通过云端回归。Apple 授权撤销还需真机验证。界面使用英文。见[最新版效果图](design/current-ui/README.md)与[上架前检查](APP_STORE_REVIEW.md)。
+Apple 自动审核报告 1.0.0（Build 8）首次启动后闪退，状态为 **Unresolved Issues**。同一构建已在用户的 iPhone 上通过 TestFlight 冷启动。已补上启动时网络无响应的超时恢复和发布包诊断。正式候选 Build 9 已通过 Release 模拟器冷启动和签名检查，并加入原 TestFlight 内测组，待确认同一构建的 iPhone 冷启动与记录载入后重新送审。首发选中 148 个国家或地区，暂缓欧盟 27 个店面。澳大利亚用作定价基准。首版免费，评级 18+，审核通过后手动发布。公开支持页、隐私政策、App Privacy 标签、审核演示账户、ECB 内容权利和一张原生商店截图已配置。正式汇率已切换并通过云端回归。Apple 授权撤销还需真机验证。界面使用英文。见[最新版效果图](design/current-ui/README.md)与[上架前检查](APP_STORE_REVIEW.md)。
 
 ## 1. 首版目标
 
