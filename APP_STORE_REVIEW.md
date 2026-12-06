@@ -1,12 +1,12 @@
 # Trade Helper 上架前检查
 
-2026-12-06（悉尼）。Apple 自动审核报告 1.0.0（Build 8）首次启动后闪退，审核提交状态为 **Unresolved Issues**。同一 Build 8 仍在 TestFlight 内测组，用户已在 iPhone 上确认可以冷启动。Build 8 的诊断签名列表为空，可查询的 TestFlight 崩溃反馈来自早期构建。审核环境的闪退原因仍待定位。审核通过后手动发布。[App Review](https://appstoreconnect.apple.com/apps/6842349525/distribution/reviewsubmissions)
+2026-12-06（悉尼）。用户确认 1.0.0（Build 9）在 iPhone 的 TestFlight 中运行正常。已将同一构建替换到原审核单并重新提交，Apple 返回 **Waiting for Review**。此前 Apple 自动审核报告 Build 8 首次启动后闪退，用户用同一 Build 8 在 iPhone 上可以冷启动。Build 8 的诊断签名列表为空，可查询的 TestFlight 崩溃反馈来自早期构建，首次审核闪退根因仍待定位。审核通过后手动发布。[App Review](https://appstoreconnect.apple.com/apps/6842349525/distribution/reviewsubmissions)
 
 ## 重新送审前的启动验证
 
 - 已修正恢复已登录会话时，交易日志请求无响应就会无限载入的问题。各次读取和分页**分别**超时，已载入的数据可以保留，首次载入失败可在登录页点 **Retry Loading Journal**。浏览器回归复现了无响应，验证提示出现、重试成功，并继续验证 752 笔历史的分页与同步。此问题已复现，Apple 报告的闪退仍缺少对应堆栈。
 - 正式候选 1.0.0（Build 9，`3b80b2b`）通过两次 iPhone 模拟器 Release 冷启动和签名 IPA 检查。包内含 JavaScript bundle、iOS 27 要求的 Scene Delegate、Apple 登录权限和隐私清单，Codemagic 已保留主应用和框架的 dSYM。TypeScript、22 项自动化测试和 iOS Hermes bundle 导出已通过。审核邮箱账号也已重新验证，可从生产服务读取演示交易及相关资料。[Build 9 构建日志与符号](https://codemagic.io/app/6b111e0b859b881527e9e0eb/build/6b152be92a25a1c71c7e891d)
-- Apple 确认 Build 9 上传完成并校验为 `VALID`，已加入 `Trade Helper Internal`，状态为 `IN_BETA_TESTING`。等待同一候选在 iPhone 上通过冷启动和交易数据载入后，替换审核版本并重新提交。原 Build 8 审核处于 `UNRESOLVED_ISSUES`。[Apple 发布构建测试指南](https://developer.apple.com/documentation/xcode/testing-a-release-build)
+- Apple 确认 Build 9 上传完成并校验为 `VALID`，已加入 `Trade Helper Internal`，状态为 `IN_BETA_TESTING`。用户真机验证通过后，已在审核备注补充测试与超时重试行为，并在同一审核单中替换 Build 8。提交后已复核关联构建为 9、审核状态为 `WAITING_FOR_REVIEW`，发布方式为 `MANUAL`。[Apple 发布构建测试指南](https://developer.apple.com/documentation/xcode/testing-a-release-build)
 
 ## 已核对的版本与环境
 
